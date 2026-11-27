@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AlTanto — Y… ¿ya estás AlTanto de tus gastos?</title>
-<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu iPhone. Tino lo clasifica y tú solo confirmas.">
+<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu iPhone. Tino lo clasifica, Metas ordena tu mes y tú solo confirmas.">
 <meta property="og:title" content="AlTanto — Y… ¿ya estás AlTanto de tus gastos?">
-<meta property="og:description" content="Tu banco te escribe. AlTanto lo anota, lo clasifica y te avisa.">
+<meta property="og:description" content="Tu banco te escribe. AlTanto lo anota, Tino lo clasifica, Metas ordena tu mes y te avisa.">
 <meta property="og:image" content="assets/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -203,9 +203,10 @@ section{position:relative}
 .feats{padding:100px 0}
 .fx{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
 .flist{display:flex;flex-direction:column;gap:8px}
-.fbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;background:transparent;border:1px solid transparent;transition:background-color .2s,border-color .2s}
+.fbtn{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;background:transparent;border:1px solid transparent;transition:background-color .2s,border-color .2s}
 .fbtn:hover{background:rgba(255,255,255,.03)}
 .fbtn[aria-selected="true"]{background:var(--sf);border-color:var(--line2)}
+.fbtn[aria-selected="true"]::after{content:"";position:absolute;left:0;top:14px;bottom:14px;border-inline-start:3px solid var(--blue2);border-radius:3px}
 .fbtn .fi{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff}
 .fbtn .fi .ic{width:20px;height:20px}
 .fbtn .ft{font-weight:600;font-size:16px;letter-spacing:-.2px}
@@ -249,6 +250,36 @@ section{position:relative}
 .remind .btn{flex:1;height:46px;border-radius:14px;font-size:14px}
 .ping{animation:ping .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes ping{40%{transform:scale(1.06) rotate(-2deg)}70%{transform:scale(.98) rotate(1deg)}}
+
+/* metas y asistente */
+.goals{padding:22px;display:flex;flex-direction:column;gap:14px}
+.goals-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.goals-top .t{font-size:13px;color:var(--sec)}
+.goals-top .v{font-size:34px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.goals-top .v small{font-size:15px;font-weight:600;color:var(--sec);letter-spacing:0}
+.goals-meta{display:flex;flex-wrap:wrap;gap:8px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--el);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:#D3DAEE}
+.gchip .ic{width:14px;height:14px}
+.ask-box{padding:16px;border-radius:18px;background:#0B1022;border:1px solid var(--line2);display:flex;flex-direction:column;gap:12px}
+.ask-q{font-size:16px;font-weight:700;letter-spacing:-.2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ask-q .hl-amt{color:#79A8FF;background:rgba(46,91,255,.18);padding:2px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.ask-q .hl-occ{color:#C4B5FD;background:rgba(139,92,246,.18);padding:2px 8px;border-radius:8px}
+.ask-slider{width:100%;accent-color:var(--blue2);cursor:pointer}
+.ask-verdict{font-size:14px;color:var(--sec);line-height:1.5}
+.ask-verdict strong{color:var(--mint);font-weight:700}
+.ask-verdict strong.warn{color:var(--amber)}
+.ask-verdict .sv{color:#7FF5C9;font-weight:600}
+.ask-verdict .am{color:#79A8FF;font-weight:600}
+.fr-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--el);border:1px solid var(--line);margin-bottom:14px}
+.fr-tabs span{padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--sec)}
+.fr-tabs span.on{background:var(--el2);color:var(--tx)}
+.fr-bal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fr-bal div{padding:12px 14px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
+.fr-bal small{display:block;font-size:12px;color:var(--sec)}
+.fr-bal b{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fr-streak{margin-top:12px;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;background:rgba(255,159,10,.1);border:1px solid rgba(255,159,10,.28);font-size:13px;color:#FFD591}
+.fr-streak .ic{width:17px;height:17px;color:var(--amber)}
+@media (min-width:521px){.perk.wide{grid-column:1 / -1}}
 
 /* pro */
 .pro{padding:100px 0}
@@ -327,6 +358,7 @@ footer nav a:hover{color:var(--tx)}
     <nav class="links" aria-label="Secciones">
       <a href="#como">Cómo funciona</a>
       <a href="#tino">Tino</a>
+      <a href="#metas">Metas</a>
       <a href="#funciones">Funciones</a>
       <a href="#pro">Pro</a>
       <a href="#privacidad">Privacidad</a>
@@ -349,8 +381,8 @@ footer nav a:hover{color:var(--tx)}
           <a class="btn btn-sec" href="#como">Ver cómo funciona</a>
         </div>
         <div class="trust">
-          <div class="logos"><img src="assets/bcp.jpg" alt="BCP"><img src="assets/bbva.png" alt="BBVA"><img src="assets/interbank.png" alt="Interbank"><img src="assets/scotiabank.png" alt="Scotiabank"><img src="assets/yape.png" alt="Yape"></div>
-          <span>BCP, BBVA, Interbank, Scotiabank, Yape y Plin</span>
+          <div class="logos"><img src="assets/bcp.jpg" alt="BCP"><img src="assets/bbva.png" alt="BBVA"><img src="assets/interbank.png" alt="Interbank"><img src="assets/scotiabank.png" alt="Scotiabank"><img src="assets/pichincha.jpg" alt="Pichincha"><img src="assets/yape.png" alt="Yape"></div>
+          <span>BCP, BBVA, Interbank, Scotiabank, Pichincha, Falabella, Efectiva, Compartamos, Yape y Plin</span>
         </div>
       </div>
 
@@ -403,7 +435,7 @@ footer nav a:hover{color:var(--tx)}
           <span class="n">03</span>
           <span class="glyph" style="background:rgba(255,159,10,.16);color:#FFC266"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span></span>
           <h3>Te avisa y listo</h3>
-          <p>Un aviso 2 en 1 te dice si se registró y dónde quedó. Mantenlo presionado para corregirlo, y a las 21:00 te recuerda lo que faltó.</p>
+          <p>Un aviso 2 en 1 te dice si se registró y dónde quedó. Mantenlo presionado para corregirlo, y a las 22:00 te recuerda lo que faltó o cómo cerró tu día.</p>
           <span class="line"></span>
         </article>
       </div>
@@ -451,11 +483,11 @@ footer nav a:hover{color:var(--tx)}
       <div class="copy" data-reveal>
         <span class="mono">Recurrentes</span>
         <h2 class="h2">Lo que se cobra cada mes, <span class="grad">antes de que se cobre.</span></h2>
-        <p class="lead">AlTanto detecta tus suscripciones por su ritmo y su monto, junta tus pagos fijos y cuotas, y te dice cuánto del mes ya está comprometido.</p>
+        <p class="lead">AlTanto detecta tus suscripciones y deja que tú también definas tus pagos fijos, cuotas y cobros anuales como espacios que se llenan solos cuando llega el correo.</p>
         <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Suscripciones detectadas solas: tú solo las revisas.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Aviso el día que toca: «Gastos programados para hoy».</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Las cuotas ya pagadas cuentan, y ves meses pasados con su mes marcado.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Suscripciones detectadas o definidas por ti; si pagas en efectivo, las asocias al pago.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Si un cobro esperado no llega, a las 10:00 te avisa para asociarlo u omitirlo ese mes.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Los pagos anuales cuentan solo en su mes, y puedes compartir recurrentes entre amigos.</li>
         </ul>
       </div>
       <div class="card rec" data-reveal>
@@ -463,12 +495,48 @@ footer nav a:hover{color:var(--tx)}
         <div class="rec-bar"><span style="width:58%;background:var(--mint)"></span><span style="width:42%;background:rgba(255,255,255,.12)"></span></div>
         <div class="rec-leg"><span>Pagado S/ 355.10</span><span>Falta S/ 257.60</span></div>
         <div class="rec-list">
-          <div class="ri"><span class="lg" style="background:#E50914;color:#fff">N</span><div><div class="nm">Netflix</div><div class="sb">día 12 · suscripción</div></div><div class="am">S/ 44.90<br><span class="badge b-ok">Pagado</span></div></div>
+          <div class="ri"><span class="lg" style="background:#E50914;color:#fff">N</span><div><div class="nm">Netflix</div><div class="sb">día 12 · suscripción · compartida</div></div><div class="am">S/ 44.90<br><span class="badge b-ok">Pagado</span></div></div>
           <div class="ri"><span class="lg" style="background:#1DB954;color:#04140A">S</span><div><div class="nm">Spotify</div><div class="sb">día 15 · suscripción</div></div><div class="am">S/ 21.90<br><span class="badge b-ok">Pagado</span></div></div>
-          <div class="ri"><span class="lg" style="background:rgba(255,214,10,.18);color:#FFD60A"><span class="ic" style="--i:url(assets/icons/zap.svg)"></span></span><div><div class="nm">Luz del Sur</div><div class="sb">día 24 · servicio</div></div><div class="am">S/ 128.00<br><span class="badge b-soon">En 4 días</span></div></div>
+          <div class="ri"><span class="lg" style="background:rgba(255,214,10,.18);color:#FFD60A"><span class="ic" style="--i:url(assets/icons/zap.svg)"></span></span><div><div class="nm">Luz del Sur</div><div class="sb">día 24 · espacio definido</div></div><div class="am">S/ 128.00<br><span class="badge b-soon">En 4 días</span></div></div>
           <div class="ri"><span class="lg" style="background:rgba(46,91,255,.2);color:var(--sky)"><span class="ic" style="--i:url(assets/icons/repeat.svg)"></span></span><div><div class="nm">Cuota laptop</div><div class="sb">cuota 5 de 12 · día 28</div></div><div class="am">S/ 129.60<br><span class="badge b-soon">En 8 días</span></div></div>
         </div>
         <div class="detect"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span><div><b>2 suscripciones detectadas</b><span>iCloud+ y ChatGPT se cobran cada mes</span></div><a href="#funciones">Revisar</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- METAS Y ASISTENTE -->
+  <section class="split" id="metas">
+    <div class="wrap split-grid">
+      <div class="copy" data-reveal>
+        <span class="mono">Metas y Asistente</span>
+        <h2 class="h2">Tu mes en orden.<br><span class="grad">Tu día, con margen claro.</span></h2>
+        <p class="lead">«Ordenar mi mes» separa tus pagos fijos y extraordinarios para decirte cuánto puedes gastar por día, semana o mes. Cierra cada mes con racha, logros y medallas 3D.</p>
+        <ul class="ticks">
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Vista por Día, Semana y Mes, con detalle diario y calendario de días en verde.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Asistente de decisión: pregúntale «¿Puedo gastar S/ 100?» y ajusta el escenario al instante.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Medalla 3D y racha mensual en Metas › Historial al cerrar cada mes.</li>
+        </ul>
+      </div>
+      <div class="card goals" data-reveal>
+        <div class="goals-top">
+          <div><div class="t">Metas · Puedes hoy</div><div class="v" id="goalToday">S/ 85.00 <small>/ día</small></div></div>
+          <span class="badge b-ok">14 días en verde</span>
+        </div>
+        <div class="goals-meta">
+          <span class="gchip"><span class="ic" style="--i:url(assets/icons/award.svg);color:#FFD60A"></span><span style="color:#FFD60A">Medalla de oro</span></span>
+          <span class="gchip"><span class="ic" style="--i:url(assets/icons/target.svg)"></span>Fijos apartados</span>
+          <span class="gchip"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span>Asistente local</span>
+        </div>
+        <div class="ask-box">
+          <div class="ask-q">¿Puedo <span class="hl-occ">salir hoy</span> con <span class="hl-amt" id="askAmtLabel">S/ 80</span>?</div>
+          <input class="ask-slider" id="askSlider" type="range" min="30" max="150" step="10" value="80" aria-label="Monto de la salida">
+          <div class="tg" style="padding:8px 0 4px">
+            <div>Incluir taxi ida y vuelta<small>Calculado aparte del consumo (≈ S/ 20)</small></div>
+            <button type="button" class="sw" id="taxiSw" role="switch" aria-checked="true" aria-label="Incluir taxi"></button>
+          </div>
+          <div class="ask-verdict" id="askVerdict"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -485,9 +553,9 @@ footer nav a:hover{color:var(--tx)}
         <div class="card fpanel" id="fpanel" role="tabpanel" aria-live="polite"></div>
       </div>
       <div class="extras">
-        <div class="card ex" data-reveal><span class="ic" style="--i:url(assets/icons/landmark.svg)"></span><b>Sin contar dos veces</b><span>Lo que mueves entre tus propias cuentas se registra como traslado, no como gasto.</span></div>
-        <div class="card ex" data-reveal style="transition-delay:.06s"><span class="ic" style="--i:url(assets/icons/chart-column.svg)"></span><b>Analítica por comercio</b><span>Cuánto le dejas a cada lugar, mes a mes, y si vas más rápido que tu ritmo.</span></div>
-        <div class="card ex" data-reveal style="transition-delay:.12s"><span class="ic" style="--i:url(assets/icons/target.svg)"></span><b>Límites por categoría</b><span>La marca te dice por dónde va el mes y si tu gasto va más rápido que él.</span></div>
+        <div class="card ex" data-reveal><span class="ic" style="--i:url(assets/icons/repeat.svg)"></span><b>«Me devolvieron»</b><span>Si la tienda o tu banco te reembolsó todo o una parte, descuéntalo sin mezclarlo con deudas.</span></div>
+        <div class="card ex" data-reveal style="transition-delay:.06s"><span class="ic" style="--i:url(assets/icons/chart-column.svg)"></span><b>Analítica por comercio</b><span>Cuánto le dejas a cada lugar, mes a mes, y el ritmo de gasto directo en Categorías.</span></div>
+        <div class="card ex" data-reveal style="transition-delay:.12s"><span class="ic" style="--i:url(assets/icons/palette.svg)"></span><b>Apariencia a tu gusto</b><span>Estilos guardados, tipografías, fondos animados y modo oscuro elevado o negro puro.</span></div>
         <div class="card ex" data-reveal style="transition-delay:.18s"><span class="ic" style="--i:url(assets/icons/lock.svg)"></span><b>Face ID</b><span>Bloquea la app y que empiece con los montos tapados si quieres.</span></div>
       </div>
     </div>
@@ -497,22 +565,25 @@ footer nav a:hover{color:var(--tx)}
   <section class="split friends">
     <div class="wrap split-grid flip">
       <div class="copy" data-reveal>
-        <span class="mono">Entre amigos</span>
+        <span class="mono">Amigos · Social, Chats y Deudas</span>
         <h2 class="h2">Pagaste tú.<br><span class="grad">Que te devuelvan.</span></h2>
-        <p class="lead">Comparte un gasto con quienes estaban y AlTanto lleva la cuenta de cada uno. Les avisa por la app, o por WhatsApp a quien no la tiene, y detecta cuando te pagan por Yape o Plin.</p>
+        <p class="lead">Reparte un gasto con amigos (tengan la app o no), conversa en grupos y chats con pagos por Yape o Plin, y lleva al día lo que te deben y lo que debes.</p>
         <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Partes iguales, contándote a ti, o el monto que puso cada uno.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>«Recordar» les vuelve a avisar. Todo queda en Amigos › Cobros.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Y si quieres, compara tu mes con tus patas: tú eliges qué ve cada uno.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Deudas en ambos sentidos, confirmación de «Ya te pagué» y cobros automáticos por Yape o Plin.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Grupos y Chats con burbujas de gastos, reacciones con emoji y acceso directo para pagar.</li>
+          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Ranking de «Rachas sin gastar» (solo días, sin montos) y vista previa antes de compartir tu mes.</li>
         </ul>
       </div>
       <div class="card" data-reveal>
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px">
-          <div><div style="font-size:13px;color:var(--sec)">Cena en Barranco · S/ 240.00</div><div style="font-size:30px;font-weight:700;letter-spacing:-.04em">Te deben S/ 180.00</div></div>
+        <div class="fr-tabs" aria-hidden="true"><span>Social</span><span>Chats</span><span class="on">Deudas</span></div>
+        <div class="fr-bal">
+          <div><small>Te deben</small><b>S/ 180.00</b></div>
+          <div><small>Debes</small><b style="color:#FFC266">S/ 45.00</b></div>
         </div>
         <div class="fr-row"><span class="av" style="background:#3B2A72;color:#C4B5FD">MA</span><div><div class="nm">María</div><div class="sb">Pagó por Yape · ayer</div></div><div class="am">S/ 60.00<small>recuperado</small><div class="prog"><span data-w="100%"></span></div></div></div>
-        <div class="fr-row"><span class="av" style="background:#123A2E;color:#7FF5C9">DI</span><div><div class="nm">Diego</div><div class="sb">Avisado en la app</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
-        <div class="fr-row"><span class="av" style="background:#4A2A12;color:#FFC266">LU</span><div><div class="nm">Lucía</div><div class="sb">Avisada por WhatsApp</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
+        <div class="fr-row"><span class="av" style="background:#123A2E;color:#7FF5C9">DI</span><div><div class="nm">Diego</div><div class="sb">Avisado en chat de grupo</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
+        <div class="fr-row"><span class="av" style="background:#4A2A12;color:#FFC266">LU</span><div><div class="nm">Lucía</div><div class="sb">Sin app · avisada por WhatsApp</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
+        <div class="fr-streak"><span class="ic" style="--i:url(assets/icons/flame.svg)"></span><span><b>Racha sin gastar · 1° del grupo</b> · 14 días (sin montos)</span></div>
         <div class="remind"><button class="btn btn-sec" type="button" id="remind"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span><span>Recordar</span></button><a class="btn btn-pri" href="#descargar"><span class="ic" style="--i:url(assets/icons/user-plus.svg)"></span>Invitar</a></div>
       </div>
     </div>
@@ -530,10 +601,11 @@ footer nav a:hover{color:var(--tx)}
             <div class="perks">
               <div class="perk"><i style="background:#0A84FF"><span class="ic" style="--i:url(assets/icons/history.svg)"></span></i><div><b>Todo tu historial</b><span>Más allá de los últimos 3 meses.</span></div></div>
               <div class="perk"><i style="background:#BF5AF2"><span class="ic" style="--i:url(assets/icons/brain.svg)"></span></i><div><b>Asistente con más memoria</b><span>Recuerda tus hábitos por más tiempo.</span></div></div>
-              <div class="perk"><i style="background:#40C8E0"><span class="ic" style="--i:url(assets/icons/cloud-upload.svg)"></span></i><div><b>Respaldo en la nube</b><span>Categorías y reglas a salvo si cambias de teléfono.</span></div></div>
-              <div class="perk"><i style="background:#F28C28"><span class="ic" style="--i:url(assets/icons/palette.svg)"></span></i><div><b>Temas premium</b><span>Diez fondos animados para tu Resumen.</span></div></div>
               <div class="perk"><i style="background:#FF453A"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span></i><div><b>Cobros más intensos</b><span>Que tus amigos no pasen por alto.</span></div></div>
-              <div class="perk"><i style="background:#8B5CF6"><span class="ic" style="--i:url(assets/icons/user-round-plus.svg)"></span></i><div><b>Tu perfil, a tu manera</b><span>Cielos, aura y marco con brillo en Social.</span></div></div>
+              <div class="perk"><i style="background:#40C8E0"><span class="ic" style="--i:url(assets/icons/cloud-upload.svg)"></span></i><div><b>Respaldo en la nube</b><span>Categorías y reglas a salvo si cambias de teléfono.</span></div></div>
+              <div class="perk"><i style="background:#30D158"><span class="ic" style="--i:url(assets/icons/laptop.svg)"></span></i><div><b>Sincronización entre dispositivos</b><span>iPhone, iPad y laptop, siempre al día.</span></div></div>
+              <div class="perk"><i style="background:#F28C28"><span class="ic" style="--i:url(assets/icons/palette.svg)"></span></i><div><b>Temas premium</b><span>Doce fondos animados para tu Resumen: seis de día y seis de noche.</span></div></div>
+              <div class="perk wide"><i style="background:#8B5CF6"><span class="ic" style="--i:url(assets/icons/user-round-plus.svg)"></span></i><div><b>Tu perfil, a tu manera</b><span>Cielos animados en tu cabecera, aura, marco con brillo y entrada especial en Social.</span></div></div>
             </div>
           </div>
           <div class="plans">
@@ -570,7 +642,7 @@ footer nav a:hover{color:var(--tx)}
     <div class="wrap">
       <div class="sec-head" data-reveal style="text-align:center;align-items:center"><span class="mono">Preguntas</span><h2 class="h2">Lo que todos preguntan</h2></div>
       <div class="faq-list">
-        <details data-reveal><summary>¿Qué bancos y billeteras funcionan?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>BCP, BBVA, Interbank, Scotiabank (incluidas sus constancias), Yape y Plin. Si tu banco te envía correos de tus consumos, AlTanto los puede leer desde Gmail u Outlook.</p></details>
+        <details data-reveal><summary>¿Qué bancos y billeteras funcionan?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>BCP, BBVA, Interbank, Scotiabank (incluidas sus constancias), Banco Pichincha, Banco Falabella (CMR y Falabella.com), Financiera Efectiva, Compartamos Banco, Apple, Yape y Plin. Si tu banco te envía correos de tus consumos, AlTanto los puede leer desde Gmail u Outlook.</p></details>
         <details data-reveal><summary>¿AlTanto lee todos mis correos?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>No. Solo busca los correos que envían tus bancos y billeteras, y en modo lectura. Puedes detener la lectura de un correo cuando quieras y tus movimientos se quedan en el teléfono. Más detalles en la <a href="privacidad/" style="color:var(--sky)">Política de privacidad</a>.</p></details>
         <details data-reveal><summary>¿Y si pago en efectivo?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>Mantén presionado el «+» y dilo: «Almuerzo de hoy, 25 soles». También puedes escribirlo, o anotarlo desde un widget o un atajo de Siri.</p></details>
         <details data-reveal><summary>¿Necesito crear una cuenta?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>No para empezar. AlTanto funciona también sin cuenta: anotas tus gastos a mano, por voz o desde un atajo. La cuenta sirve para lo social y el respaldo.</p></details>
@@ -637,9 +709,9 @@ footer nav a:hover{color:var(--tx)}
     { t: 'Gasto clasificado', b: 'Uber · S/ 18.50 — Transporte' },
     { t: 'Yape registrado · sin clasificar', b: 'Carla Ríos · S/ 25.00 — ¿Qué fue? Elige una vez y lo recordamos.' },
     { t: 'Gasto clasificado', b: 'Wong · S/ 142.30 — Supermercado', rule: true },
-    { t: 'Gastos programados para hoy', b: 'Netflix S/ 44.90' },
+    { t: 'No llegó un cobro recurrente', b: 'No vimos el cobro de Luz del Sur (S/ 128.00). Asócialo u omítelo.' },
     { t: 'Plin clasificado', b: 'Jorge Salas · S/ 40.00 — Comida', rule: true },
-    { t: 'Gasto clasificado', b: 'Rappi · S/ 36.90 — Delivery' },
+    { t: 'Así cerró tu día', b: 'Gastaste S/ 63.40 en 3 gastos. Te sobraron S/ 21.60 de hoy.' },
     { t: '1 gasto por clasificar', b: 'Hoy: 6 de 7 listos. Clasifica el que falta.' },
   ];
   const stack = $('#stack');
@@ -693,7 +765,7 @@ footer nav a:hover{color:var(--tx)}
   }
 
   // Marquesina de bancos
-  const BANKS = [['bcp.jpg', 'BCP'], ['bbva.png', 'BBVA'], ['interbank.png', 'Interbank'], ['scotiabank.png', 'Scotiabank'], ['mibanco.png', 'Mibanco'], ['yape.png', 'Yape'], ['plin.png', 'Plin'], ['gmail.png', 'Gmail', 1], ['outlook.png', 'Outlook', 1]];
+  const BANKS = [['bcp.jpg', 'BCP'], ['bbva.png', 'BBVA'], ['interbank.png', 'Interbank'], ['scotiabank.png', 'Scotiabank'], ['pichincha.jpg', 'Pichincha', 1], ['falabella.png', 'Falabella'], ['efectiva.png', 'Efectiva'], ['compartamos.png', 'Compartamos'], ['yape.png', 'Yape'], ['plin.png', 'Plin'], ['apple.svg', 'Apple', 1], ['gmail.png', 'Gmail', 1], ['outlook.png', 'Outlook', 1]];
   const chip = ([src, name, pad]) => `<div class="chip"><img src="assets/${src}" alt="" class="${pad ? 'pad' : ''}">${name}</div>`;
   const half = Math.ceil(BANKS.length / 2), rowB = [...BANKS.slice(half), ...BANKS.slice(0, half)];
   $('#mq').innerHTML = [BANKS, rowB].map((l, r) => `<div class="mq-row${r ? ' rev' : ''}">${[...l, ...l].map(chip).join('')}</div>`).join('');
@@ -715,10 +787,10 @@ footer nav a:hover{color:var(--tx)}
     $$('.cat').forEach(x => x.setAttribute('aria-pressed', x === b));
     assign.textContent = 'Asignar a ' + picked;
   });
-  $$('.sw').forEach(s => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
+  $$('#sheet .sw').forEach(s => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
   let toastT;
   assign.addEventListener('click', () => {
-    const [rule, past] = $$('.sw').map(s => s.getAttribute('aria-checked') === 'true');
+    const [rule, past] = $$('#sheet .sw').map(s => s.getAttribute('aria-checked') === 'true');
     let msg = 'Wong quedó en ' + picked;
     if (rule && past) msg = 'Regla creada · 4 gastos en ' + picked;
     else if (rule) msg = 'Regla creada: Wong → ' + picked;
@@ -726,19 +798,46 @@ footer nav a:hover{color:var(--tx)}
     $('#toastTxt').textContent = msg;
     toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 3800);
   });
-  $('#undo').addEventListener('click', () => { toast.classList.remove('show'); $$('.sw').forEach(s => s.setAttribute('aria-checked', 'false')); });
+  $('#undo').addEventListener('click', () => { toast.classList.remove('show'); $$('#sheet .sw').forEach(s => s.setAttribute('aria-checked', 'false')); });
 
-  // Funciones con su guía (los mismos textos que Configuración › Funciones de AlTanto)
+  // Demo de Metas y Asistente de decisión
+  const askSlider = $('#askSlider'), taxiSw = $('#taxiSw'), askAmtLabel = $('#askAmtLabel'), askVerdict = $('#askVerdict');
+  const updateDecision = () => {
+    const budgetToday = 85;
+    const spend = +askSlider.value;
+    const taxi = taxiSw.getAttribute('aria-checked') === 'true' ? 20 : 0;
+    const total = spend + taxi;
+    askAmtLabel.textContent = 'S/ ' + spend;
+    if (total <= budgetToday) {
+      const left = budgetToday - total;
+      askVerdict.innerHTML = `<strong>Sí alcanza hoy.</strong> Con ${taxi ? 'consumo + taxi (<span class="am">S/ ' + total + '</span>)' : '<span class="am">S/ ' + total + '</span>'}, te quedan <span class="sv">S/ ${left.toFixed(2)}</span> libres para hoy sin tocar tu margen de mañana.`;
+    } else {
+      const over = total - budgetToday;
+      const tomorrow = Math.max(0, 85 - over / 5);
+      askVerdict.innerHTML = `<strong class="warn">Te pasas por S/ ${over.toFixed(2)} hoy.</strong> Con <span class="am">S/ ${total}</span>${taxi ? ' (incluyendo taxi)' : ''}, tu límite diario baja a <span class="am">S/ ${tomorrow.toFixed(2)}</span> en los próximos días.`;
+    }
+  };
+  askSlider.addEventListener('input', updateDecision);
+  taxiSw.addEventListener('click', () => {
+    taxiSw.setAttribute('aria-checked', taxiSw.getAttribute('aria-checked') !== 'true');
+    updateDecision();
+  });
+  updateDecision();
+
+  // Funciones con su guía (los mismos 7 flujos que Configuración › Funciones de AlTanto)
   const FEATS = [
     { id: 'split', title: 'Dividir un pago', sub: 'Un pago, varias categorías', grp: 'Ordena tus gastos', i: 'chart-pie', c: '#40C8E0', hook: 'Un pago, varias categorías',
-      pitch: 'Ese Yape de S/ 150 fue mercado y almuerzo. Sepáralo y cada parte cuenta en su propia categoría y su límite.',
-      steps: [['Abre el pago', 'En Movimientos, toca el pago que quieres separar.'], ['Toca «Separar por categoría»', 'Está al final del detalle, debajo de Categoría, Etiquetas y Repetir.'], ['Reparte el monto', 'Al cambiar una parte, la siguiente se ajusta sola para que siempre cuadre con el pago.'], ['El pago se cuenta por partes', 'Cada parte suma en su categoría. Puedes editar o deshacer la división desde el mismo detalle.']] },
+      pitch: 'Ese Yape de S/ 150 fue mercado y almuerzo. Divídelo y cada parte cuenta en su propia categoría y su límite.',
+      steps: [['Abre el pago', 'En Movimientos, toca el pago que quieres dividir.'], ['Toca «Dividir por categoría»', 'Está al final del detalle, debajo de Categoría, Etiquetas y Repetir.'], ['Reparte el monto', 'Al cambiar una parte, la siguiente se ajusta sola para que siempre cuadre con el pago. Elige cada categoría y toca «Dividir en 2 gastos».'], ['El pago se cuenta por partes', 'Cada parte suma en su categoría. Puedes editar o deshacer la división desde el mismo detalle.']] },
     { id: 'rules', title: 'Reglas por comercio', sub: 'Clasifica una vez, se aplica siempre', grp: 'Ordena tus gastos', i: 'sparkles', c: '#5E5CE6', hook: 'Clasifica una vez. AlTanto hace el resto.',
       pitch: 'Al clasificar Wong como Supermercado, lo que llegue de Wong entra ya clasificado. Y si quieres, también lo anterior.',
       steps: [['Abre lo que está sin categoría', 'En Movimientos, los gastos sin categoría se agrupan por comercio.'], ['Elige su categoría', 'La sugerida llega marcada con el rayo: si es la correcta, ya está elegida.'], ['Activa «Los que lleguen»', '«Los anteriores» clasifica también lo pendiente. Si te equivocas, aparece «Deshacer».'], ['Revisa tus reglas', 'En Configuración › Presupuesto y categorías ves cuántas tienes y cuánto clasifican.']] },
+    { id: 'transfers', title: 'Traslados entre tus cuentas', sub: 'Lo que te pasas a ti no es gasto', grp: 'Ordena tus gastos', i: 'arrows-left-right', c: '#2EE6A6', hook: 'Lo que te pasas a ti no es gasto',
+      pitch: 'Un Plin a tu propio número o una transferencia a tu otro banco llegan como gasto. Marca esa cuenta como tuya y deja de contar dos veces la misma plata.',
+      steps: [['Abre el envío', 'En Movimientos, toca el Yape, Plin o transferencia que le hiciste a tu otra cuenta.'], ['Toca «Sí, es mía»', 'Debajo del monto, AlTanto pregunta si esa cuenta es tuya. Este envío y los que vengan cuentan como traslado.'], ['O márcalas todas a la vez', 'En Configuración › Cuentas propias ves cada cuenta a la que enviaste plata y activas las tuyas.']] },
     { id: 'owed', title: 'Marcar por cobrar', sub: 'Lleva la cuenta de lo que te deben', grp: 'Entre amigos', i: 'hand-coins', c: '#30D158', hook: 'Pagaste tú. Que te devuelvan.',
-      pitch: 'Comparte el gasto con quienes estaban y AlTanto lleva la cuenta de cada uno, les avisa y te ayuda a recordarles.',
-      steps: [['Abre el gasto que pagaste', 'La cena, el taxi, las entradas: cualquier gasto donde pusiste por otros.'], ['Toca «Compartir»', 'Si aún no sabes cuánto pone cada uno, toca «Después» y queda por repartir.'], ['Elige con quién y cuánto', 'Se reparte en partes iguales, contándote a ti. Con «Avisarles ahora» les llega un aviso, o un WhatsApp.'], ['Sigue el cobro', '«Recordar» les vuelve a avisar, y todo queda en Amigos › Cobros.']] },
+      pitch: 'Reparte el gasto entre quienes estaban y AlTanto lleva la cuenta de cada uno, les avisa y te ayuda a recordarles.',
+      steps: [['Abre el gasto que pagaste', 'La cena, el taxi, las entradas: cualquier gasto donde pusiste por otros.'], ['Toca «Repartir con amigos»', 'Al final del detalle, junto a «Dividir por categoría». Si aún no sabes cuánto pone cada uno, toca «Después».'], ['Elige con quién y cuánto', 'Se reparte en partes iguales, contándote a ti. Con «Avisarles ahora» les llega una notificación, o un WhatsApp.'], ['Sigue el cobro', '«Recordar» les vuelve a avisar, y todo queda también en Amigos › Deudas.']] },
     { id: 'voice', title: 'Dictar con el «+»', sub: 'Mantén presionado y habla', grp: 'Registra más rápido', i: 'mic', c: '#2E5BFF', hook: '¿Pagaste en efectivo? Solo dilo.',
       pitch: 'Mantén presionado el «+» y di «Almuerzo de hoy, 25 soles». Monto, nota y categoría quedan listos para guardar.',
       steps: [['Mantén presionado el «+»', 'Va directo al dictado. Si solo lo tocas, eliges entre Dictar y Escribir.'], ['Di qué compraste y cuánto costó', 'Puedes dictar varios gastos seguidos. Si falta el monto, AlTanto te lo pregunta.'], ['Revisa y guarda', 'Toca una tarjeta para corregirla. Guarda y por unos segundos tendrás «Deshacer».']] },
@@ -750,18 +849,24 @@ footer nav a:hover{color:var(--tx)}
       steps: [['Toca el ojo del Resumen', 'Está junto al monto del mes. Funciona en cualquier momento.'], ['Las cifras se tapan', 'Solo cambian los montos: fechas, conteos y porcentajes se siguen viendo.'], ['Que empiece tapado', 'En Configuración › Bloqueo, activa «Ocultar montos al abrir».']] },
   ];
   const flist = $('#flist'), fpanel = $('#fpanel');
-  flist.innerHTML = FEATS.map((f, k) => `<button class="fbtn" role="tab" id="tab-${f.id}" aria-selected="${!k}" data-k="${k}"><span class="fi" style="background:${f.c}">${icon(f.i)}</span><span><span class="ft">${f.title}</span><br><span class="fs">${f.sub}</span></span><span class="grp">${f.grp}</span></button>`).join('');
+  flist.innerHTML = FEATS.map((f, k) => `<button type="button" class="fbtn" role="tab" id="tab-${f.id}" aria-selected="${!k}" tabindex="${k ? -1 : 0}" data-k="${k}"><span class="fi" style="background:${f.c}">${icon(f.i)}</span><span><span class="ft">${f.title}</span><br><span class="fs">${f.sub}</span></span><span class="grp">${f.grp}</span></button>`).join('');
+  fpanel.setAttribute('tabindex', '0');
   const showFeat = k => {
     const f = FEATS[k];
-    $$('.fbtn').forEach(b => b.setAttribute('aria-selected', +b.dataset.k === k));
+    $$('.fbtn').forEach(b => {
+      const active = +b.dataset.k === k;
+      b.setAttribute('aria-selected', active);
+      b.tabIndex = active ? 0 : -1;
+    });
     fpanel.setAttribute('aria-labelledby', 'tab-' + f.id);
     fpanel.innerHTML = `<div class="glow" style="background:${f.c}"></div><div class="fade-swap"><span class="mono" style="color:${f.c === '#8E8E9A' ? 'var(--sky)' : f.c}">${f.grp}</span><h3>${f.hook}</h3><p class="pitch">${f.pitch}</p><ol class="fsteps">${f.steps.map(([t, d], i) => `<li><span class="k" style="color:${f.c}">${i + 1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol></div>`;
   };
   let fk = 0, fAuto = null;
   flist.addEventListener('click', e => { const b = e.target.closest('.fbtn'); if (!b) return; fk = +b.dataset.k; showFeat(fk); clearInterval(fAuto); });
   flist.addEventListener('keydown', e => {
-    if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return; e.preventDefault();
-    fk = (fk + (e.key === 'ArrowDown' ? 1 : FEATS.length - 1)) % FEATS.length; showFeat(fk); $$('.fbtn')[fk].focus(); clearInterval(fAuto);
+    const map = { ArrowDown: (fk + 1) % FEATS.length, ArrowUp: (fk + FEATS.length - 1) % FEATS.length, Home: 0, End: FEATS.length - 1 };
+    if (!(e.key in map)) return; e.preventDefault();
+    fk = map[e.key]; showFeat(fk); $$('.fbtn')[fk].focus(); clearInterval(fAuto);
   });
   showFeat(0);
   if (!reduce && matchMedia('(min-width: 901px)').matches) {
