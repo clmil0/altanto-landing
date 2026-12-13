@@ -3,891 +3,373 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AlTanto — Y… ¿ya estás AlTanto de tus gastos?</title>
-<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu iPhone. Tino lo clasifica, Metas ordena tu mes y tú solo confirmas.">
-<meta property="og:title" content="AlTanto — Y… ¿ya estás AlTanto de tus gastos?">
-<meta property="og:description" content="Tu banco te escribe. AlTanto lo anota, Tino lo clasifica, Metas ordena tu mes y te avisa.">
+<title>AlTanto — Tu banco te escribe. AlTanto lo anota.</title>
+<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu iPhone. Tino lo clasifica, Metas ordena tu mes y tú solo miras cómo va.">
+<meta property="og:title" content="AlTanto — Tu banco te escribe. AlTanto lo anota.">
+<meta property="og:description" content="Cada consumo, Yape y Plin llega a tu correo. AlTanto lo lee, le pone categoría y te avisa.">
 <meta property="og:image" content="assets/icon-512.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="theme-color" content="#070B18">
+<meta name="theme-color" content="#F4D9C6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<script>
+  (function(){try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
 <style>
-:root{
-  --bg:#070B18;--sf:#0E1428;--el:#151C35;--el2:#1C2442;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
-  --tx:#EEF2FF;--sec:#9AA6C4;--mute:#6E7A99;
-  --blue:#2E5BFF;--blue2:#4F82FF;--sky:#A9C0FF;--mint:#2EE6A6;--amber:#FF9F0A;--violet:#8B5CF6;
-  --r:24px;--max:1180px;
-}
+:root,[data-theme="light"]{--bg:#F0ECE4;--veil:#F4D9C6;--veil2:#F2E3D6;--card:#fff;--card2:#F6F2EA;--ink:#3A1E12;--fill:#3A1E12;--on-fill:#fff;--face:#3A1E12;--muted:#6F6A62;--faint:#8A847A;--soft:#FBE4DA;--link:#B23A15;--accent:#D6451B;--wash:rgba(23,23,26,.08);--line:rgba(23,23,26,.07);--track:#E5E0D7;--shadow:rgba(60,40,20,.08);--pos:#2E6B52;--posbg:#DCEFE3;--warn:#9A6B0B;--warnbg:#FBEFD3}
+[data-theme="dark"]{--bg:#121110;--veil:#241812;--veil2:#1A1411;--card:#2C2926;--card2:#221F1D;--ink:#F2EEE7;--fill:#FF8A65;--on-fill:#17171A;--face:#542C1D;--muted:#A8A299;--faint:#7E7970;--soft:rgba(255,138,101,.16);--link:#FF8A65;--accent:#FF8A65;--wash:rgba(255,255,255,.09);--line:rgba(255,240,225,.10);--track:#3A3633;--shadow:rgba(0,0,0,.45);--pos:#7FD3A8;--posbg:rgba(127,214,164,.16);--warn:#E8B44A;--warnbg:rgba(232,180,74,.16)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:Geist,-apple-system,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.5}
-img{display:block;max-width:100%}
-a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;cursor:pointer}
-::selection{background:var(--blue);color:#fff}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 clamp(16px,4vw,32px)}
-.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
-.grad{background:linear-gradient(100deg,#6F97FF 0%,#A9C0FF 45%,#2EE6A6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.h2{margin:0;font-size:clamp(34px,5vw,60px);line-height:1;letter-spacing:-.04em;font-weight:700;text-wrap:balance}
-.lead{margin:0;font-size:clamp(16px,1.6vw,18px);color:var(--sec);text-wrap:pretty;max-width:36em}
-.ic{display:inline-block;flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-.card{background:var(--sf);border:1px solid var(--line);border-radius:var(--r)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 24px;border-radius:16px;font-weight:600;font-size:15px;white-space:nowrap;border:0;transition:transform .2s,background-color .2s,box-shadow .2s}
-.btn:active{transform:scale(.97)}
-.btn-pri{background:var(--blue);color:#fff;box-shadow:0 18px 40px -14px rgba(46,91,255,.9)}
-.btn-pri:hover{background:#4A70FF}
-.btn-sec{background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--tx)}
-.btn-sec:hover{background:rgba(255,255,255,.1)}
-.apple{width:18px;height:18px}
-[data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
-[data-reveal].in{opacity:1;transform:none}
-section{position:relative}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden;font-family:Outfit,system-ui,sans-serif;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+a:hover{color:var(--ink)}
+img{display:block}
+button{font:inherit}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
 
-/* nav */
-.nav{position:fixed;inset:0 0 auto;z-index:50;transition:background-color .3s,border-color .3s;border-bottom:1px solid transparent}
-.nav.solid{background:rgba(7,11,24,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-color:var(--line)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.4px}
-.brand img{width:32px;height:32px;border-radius:9px}
-.links{display:flex;gap:28px;font-size:14px;font-weight:500;color:var(--sec)}
-.links a:hover{color:var(--tx)}
-.nav .btn{height:40px;padding:0 18px;border-radius:12px;font-size:14px}
-@media (max-width:860px){.links{display:none}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(3.2);opacity:0}}
+@keyframes stackCycle{0%{transform:translateY(-50px) scale(1.03);opacity:0;z-index:6}3%{transform:translateY(0) scale(1);opacity:1;z-index:5}20%{transform:translateY(0) scale(1);opacity:1;z-index:5}23%{transform:translateY(88px) scale(.96);opacity:.75;z-index:4}40%{transform:translateY(88px) scale(.96);opacity:.75;z-index:4}43%{transform:translateY(168px) scale(.92);opacity:.5;z-index:3}60%{transform:translateY(168px) scale(.92);opacity:.5;z-index:3}63%{transform:translateY(230px) scale(.88);opacity:0;z-index:2}100%{transform:translateY(-50px) scale(1.03);opacity:0;z-index:6}}
+@keyframes fillIn{from{width:0}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation:none!important}}
+
+.px{padding-left:clamp(20px,5vw,56px);padding-right:clamp(20px,5vw,56px)}
+.pill{display:inline-flex;align-items:center;border-radius:99px;font-weight:600;cursor:pointer;transition:transform 100ms ease-out;white-space:nowrap}
+.pill:active{transform:scale(.97)}
+.pill-fill{background:var(--fill);color:var(--on-fill)}
+.pill-fill:hover{color:var(--on-fill)}
+.pill-wash{background:var(--wash);color:var(--ink)}
+.pill-wash:hover{color:var(--ink)}
+.eyebrow{font-size:15px;font-weight:500;color:var(--link)}
+.h2{margin:0;font-size:clamp(34px,6vw,54px);line-height:1.04;letter-spacing:-.033em;font-weight:500;text-wrap:balance}
+.lead{margin:0;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:pretty}
+.card{background:var(--card);box-shadow:0 8px 24px var(--shadow)}
+.dot{border-radius:50%;display:grid;place-items:center;flex:none}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(32px,5vw,64px);align-items:center}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.row .t{font-size:16px;font-weight:500}
+.row .s{font-size:13px;color:var(--faint)}
+.badge{flex:none;font-size:12.5px;font-weight:600;height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:99px}
+.tab{font-variant-numeric:tabular-nums}
+
+/* header */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;background:var(--veil);color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
+.brand:hover{color:var(--ink)}
+.brand img{width:38px;height:38px;border-radius:50%;background:#fff;object-fit:cover}
+.nav{display:flex;gap:30px;white-space:nowrap;font-size:15px;font-weight:500}
+.nav a{color:var(--muted)}
+.nav a:hover{color:var(--ink)}
+@media (max-width:860px){.nav{display:none}}
+.theme-btn{width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font-size:18px;background:var(--wash);color:var(--ink);transition:transform 100ms ease-out}
+.theme-btn:active{transform:scale(.92)}
 
 /* hero */
-.hero{min-height:100vh;display:flex;align-items:center;padding:110px 0 70px;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;background:radial-gradient(50% 45% at 72% 42%,rgba(46,91,255,.38),transparent 70%),radial-gradient(30% 30% at 88% 20%,rgba(46,230,166,.14),transparent 70%);pointer-events:none}
-.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 60% 60% at 60% 45%,#000,transparent);mask-image:radial-gradient(ellipse 60% 60% at 60% 45%,#000,transparent);pointer-events:none}
-.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,72px);align-items:center}
-.pill{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 14px 0 10px;border-radius:99px;background:rgba(46,91,255,.14);border:1px solid rgba(79,130,255,.4);font-size:13px;font-weight:500;color:#C9D6FF;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:99px;background:var(--mint);box-shadow:0 0 0 0 rgba(46,230,166,.6);animation:pulse 1.8s infinite}
-@keyframes pulse{to{box-shadow:0 0 0 12px rgba(46,230,166,0)}}
-.hero h1{margin:22px 0 0;font-size:clamp(46px,7.4vw,96px);line-height:.94;letter-spacing:-.05em;font-weight:800;text-wrap:balance}
-.hero h1 .y{display:block;color:var(--sec);font-weight:700;font-size:.62em;letter-spacing:-.035em;margin-bottom:.12em}
-.hero .lead{margin-top:24px;font-size:clamp(17px,1.8vw,20px)}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
-.trust{display:flex;align-items:center;gap:14px;margin-top:34px;color:var(--mute);font-size:13px}
-.trust .logos{display:flex}
-.trust .logos img{width:30px;height:30px;border-radius:9px;border:2px solid var(--bg);background:#fff;object-fit:cover;margin-left:-8px}
-.trust .logos img:first-child{margin-left:0}
-@media (max-width:960px){.hero-grid{grid-template-columns:1fr}.hero{padding-top:100px}.hero-copy{text-align:center}.hero .lead{margin-inline:auto}.cta-row,.trust{justify-content:center}}
-
-/* phone */
-.phone-stage{position:relative;display:flex;justify-content:center;perspective:1400px}
-.phone{position:relative;width:min(330px,82vw,calc((100svh - 190px) * .478));min-width:260px;aspect-ratio:330/690;border-radius:54px;padding:11px;background:linear-gradient(150deg,#3A4560,#12182A 38%,#252E46);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 2.5px rgba(150,170,210,.25),0 60px 120px -40px rgba(46,91,255,.75),0 30px 60px -30px rgba(0,0,0,.8);transform-style:preserve-3d;transition:transform .25s ease-out}
-.screen{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;background:#05070F}
-.island{position:absolute;top:11px;left:50%;width:30%;height:30px;margin-left:-15%;border-radius:20px;background:#000;z-index:5}
-.homebar{position:absolute;bottom:8px;left:50%;width:36%;height:5px;margin-left:-18%;border-radius:9px;background:rgba(255,255,255,.55);z-index:5}
-.lock{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,#2349E8 0%,#1B2E8C 38%,#0A0F2A 72%,#05070F 100%)}
-.lock::before{content:"";position:absolute;width:70%;aspect-ratio:1;right:-25%;top:30%;border-radius:999px;background:radial-gradient(circle,rgba(46,230,166,.35),transparent 65%);filter:blur(10px)}
-.status{position:absolute;top:16px;left:0;right:0;display:flex;justify-content:space-between;padding:0 28px 0 32px;font-size:14px;font-weight:600;z-index:4}
-.status .r{display:flex;gap:5px;align-items:center}
-.clock{position:absolute;top:58px;left:0;right:0;text-align:center}
-.clock .d{font-size:15px;font-weight:600;color:rgba(255,255,255,.85)}
-.clock .t{font-size:clamp(64px,22vw,82px);font-weight:700;letter-spacing:-.03em;line-height:1;color:rgba(255,255,255,.94)}
-.stack{position:absolute;left:10px;right:10px;bottom:30px;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
-.notif{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:20px;background:rgba(32,40,66,.62);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.08);transform-origin:50% 0;will-change:transform,opacity}
-.notif img{width:36px;height:36px;border-radius:9px;flex:none}
-.notif .b{flex:1;min-width:0}
-.notif .top{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;line-height:1.25}
-.notif .top span:last-child{font-weight:400;color:rgba(255,255,255,.6);font-size:12px;flex:none}
-.notif .tt{font-size:13px;font-weight:600;line-height:1.3;margin-top:1px}
-.notif .bd{font-size:12.5px;line-height:1.32;color:rgba(255,255,255,.82)}
-.notif .tag{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(46,230,166,.18);color:#7FF5C9;font-size:11px;font-weight:600;margin-left:3px}
-.float{position:absolute;padding:10px 14px;border-radius:16px;background:rgba(14,20,40,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line2);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 20px 40px -20px rgba(0,0,0,.8);animation:bob 6s ease-in-out infinite;white-space:nowrap}
-.float .ic{width:15px;height:15px}
-.f1{left:-6%;top:40%;color:#7FF5C9}
-.f2{right:-8%;top:26%;color:var(--sky);animation-delay:-3s}
-@keyframes bob{50%{transform:translateY(-10px)}}
-@media (max-width:520px){.f1{left:0;top:6%}.f2{right:0;top:auto;bottom:4%}}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px;align-items:center;padding-top:clamp(28px,5vw,56px);padding-bottom:80px;background:linear-gradient(180deg,var(--veil) 0%,var(--veil2) 45%,var(--bg) 100%)}
+.chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:99px;background:var(--soft);color:var(--link);font-size:14px;font-weight:500}
+.ping{position:relative;width:8px;height:8px;border-radius:50%;background:#D6451B}
+.ping::after{content:"";position:absolute;inset:0;border-radius:50%;background:#D6451B;animation:pulse 1.8s ease-out infinite}
+.hero h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:.98;letter-spacing:-.035em;font-weight:500;text-wrap:balance}
+.logos{display:flex}
+.logos img{width:30px;height:30px;border-radius:50%;border:2px solid #F0ECE4;object-fit:cover;background:#fff}
+.logos img+img{margin-left:-8px}
+.stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:clamp(400px,60vw,520px)}
+.notif{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;animation:stackCycle 16s cubic-bezier(.32,.72,0,1) infinite both}
+.notif>div{display:flex;gap:12px;align-items:flex-start;border-radius:24px;padding:14px 16px;background:var(--card);color:var(--ink);box-shadow:0 14px 34px var(--shadow)}
+.notif img{width:40px;height:40px;border-radius:11px;background:#fff;object-fit:cover;flex:none}
+.float{position:absolute;z-index:12;white-space:nowrap;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:12px 16px 12px 12px;box-shadow:0 14px 30px var(--shadow);font-size:14px;font-weight:500;animation:bob 6s ease-in-out infinite}
+.float .dot{width:30px;height:30px;color:#fff}
 
 /* marquee */
-.banks{padding:40px 0 80px}
-.banks .mono{text-align:center;color:var(--mute);margin-bottom:24px}
-.mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.mq-row{display:flex;gap:14px;width:max-content;animation:mq 36s linear infinite}
-.mq-row.rev{animation-direction:reverse;animation-duration:44s;margin-top:14px}
-.mq:hover .mq-row{animation-play-state:paused}
-@keyframes mq{to{transform:translateX(-50%)}}
-.chip{display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:18px;background:var(--sf);border:1px solid var(--line);font-weight:600;font-size:16px}
-.chip img{width:42px;height:42px;border-radius:12px;background:#fff;object-fit:cover}
-.chip img.pad{padding:7px;object-fit:contain}
+.mq-wrap{width:100%;overflow:hidden;position:relative;padding:10px 0 16px}
+.mq-wrap::before,.mq-wrap::after{content:"";position:absolute;top:0;bottom:0;width:120px;z-index:1}
+.mq-wrap::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.mq-wrap::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.mq{display:flex;gap:10px;width:max-content;animation:mq 40s linear infinite;will-change:transform}
+.mq span{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 6px;border-radius:99px;background:var(--card);box-shadow:0 6px 16px var(--shadow);font-size:15px;font-weight:500}
+.mq img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#fff}
 
-/* how */
-.how{padding:90px 0}
-.sec-head{display:flex;flex-direction:column;gap:18px;margin-bottom:48px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
-.step{padding:28px;position:relative;overflow:hidden}
-.step .n{font-family:"Geist Mono",monospace;font-size:13px;color:var(--mute)}
-.step h3{margin:44px 0 8px;font-size:23px;letter-spacing:-.5px;line-height:1.15}
-.step p{margin:0;color:var(--sec);font-size:15px}
-.step .glyph{position:absolute;top:22px;right:22px;width:52px;height:52px;border-radius:16px;display:grid;place-items:center}
-.step .glyph .ic{width:24px;height:24px}
-.step .line{position:absolute;left:28px;right:28px;bottom:0;height:2px;background:linear-gradient(90deg,var(--blue),transparent);transform-origin:left;transform:scaleX(0);transition:transform 1.2s cubic-bezier(.2,.8,.2,1) .3s}
-.step.in .line{transform:scaleX(1)}
-@media (max-width:900px){.steps{grid-template-columns:1fr}}
+/* steps */
+.step{border-radius:28px;padding:28px 28px 30px;display:flex;flex-direction:column;gap:14px}
+.step-n{font-size:54px;font-weight:500;letter-spacing:-2px;line-height:.95;font-variant-numeric:tabular-nums}
+.step .dot{width:52px;height:52px;font-size:24px}
+.step h3{margin:14px 0 0;font-size:23px;font-weight:500;letter-spacing:-.5px}
+.step p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
 
-/* split sections */
-.split{padding:100px 0}
-.split-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,90px);align-items:center}
-.split-grid.flip .copy{order:2}
-.copy{display:flex;flex-direction:column;gap:20px}
-.ticks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.ticks li{display:flex;gap:12px;font-size:16px;color:#D3DAEE}
-.ticks li .ic{margin-top:4px;color:var(--mint)}
-@media (max-width:900px){.split-grid{grid-template-columns:1fr}.split-grid.flip .copy{order:0}}
+/* tino demo */
+.demo{position:relative;background:var(--card2);border-radius:30px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(60,40,20,.25)}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{transition:transform 100ms ease-out,background-color 200ms,color 200ms;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 5px;border-radius:99px;border:0;cursor:pointer;font-size:15px;font-weight:500;background:var(--card);color:var(--ink);box-shadow:0 4px 12px var(--shadow)}
+.cat:active{transform:scale(.95)}
+.cat .dot{width:30px;height:30px;color:#fff;font-size:14px}
+.cat[aria-pressed="true"]{background:var(--fill);color:var(--on-fill);box-shadow:none}
+.opt{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 0}
+.opt .t{font-size:15px;font-weight:500}
+.opt .s{font-size:12.5px;letter-spacing:.01em;color:var(--muted)}
+.sw{width:50px;height:30px;border-radius:99px;display:flex;align-items:center;padding:2px;flex:none;transition:background-color 250ms;background:var(--wash)}
+.sw i{width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform 380ms cubic-bezier(.32,.72,0,1)}
+.opt[aria-checked="true"] .sw{background:var(--fill)}
+.opt[aria-checked="true"] .sw i{transform:translateX(20px)}
+.assign{transition:transform 100ms ease-out;height:52px;border-radius:99px;border:0;cursor:pointer;font-size:16px;font-weight:600;background:var(--fill);color:var(--on-fill)}
+.assign:active{transform:scale(.97)}
+.toast{position:absolute;left:22px;right:22px;bottom:22px;height:52px;display:flex;align-items:center;gap:10px;background:var(--posbg);color:#1F6640;border-radius:99px;padding:0 10px 0 18px;font-size:14.5px;font-weight:500;transform-origin:50% 100%;transition:opacity 220ms ease-out,transform 420ms cubic-bezier(.32,.72,0,1),filter 260ms ease-out;opacity:0;transform:translateY(6px) scale(.94);filter:blur(6px);pointer-events:none}
+[data-theme="dark"] .toast{color:var(--pos)}
+.toast.on{opacity:1;transform:none;filter:none;pointer-events:auto}
+.toast button{flex:none;height:36px;padding:0 14px;border-radius:99px;background:var(--card);border:0;font-weight:600;color:#14301F;cursor:pointer;transition:transform 100ms ease-out}
+[data-theme="dark"] .toast button{color:var(--ink)}
+.toast button:active{transform:scale(.95)}
 
-/* Tino demo */
-.demo{padding:22px;position:relative;overflow:hidden}
-.demo::before{content:"";position:absolute;inset:-40% -20% auto auto;width:70%;aspect-ratio:1;background:radial-gradient(circle,rgba(46,91,255,.32),transparent 65%);pointer-events:none}
-.mail{position:relative;padding:14px 16px;border-radius:16px;background:var(--el);border:1px solid var(--line);font-size:13px}
-.mail .from{display:flex;align-items:center;gap:10px;font-weight:600}
-.mail .from img{width:28px;height:28px;border-radius:8px;object-fit:cover;background:#fff}
-.mail .raw{margin-top:10px;font-family:"Geist Mono",monospace;font-size:12px;color:var(--sec);line-height:1.6}
-.mail .raw b{color:var(--tx);font-weight:600;background:rgba(255,159,10,.14);padding:1px 4px;border-radius:5px}
-.arrow{display:flex;justify-content:center;padding:10px 0;color:var(--mute)}
-.sheet{position:relative;padding:18px;border-radius:20px;background:#0B1022;border:1px solid var(--line2)}
-.sheet-h{display:flex;align-items:center;gap:12px}
-.mlogo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(140deg,#E11D48,#9F1239)}
-.sheet-h .nm{font-weight:700;font-size:17px;letter-spacing:-.3px}
-.sheet-h .sub{font-size:13px;color:var(--sec)}
-.sheet-h .amt{margin-left:auto;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.cats{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.cat{display:flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 8px;border-radius:12px;background:var(--el);border:1px solid var(--line);font-size:13.5px;font-weight:500;transition:all .2s}
-.cat i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal}
-.cat i .ic{width:12px;height:12px}
-.cat .bolt{display:none;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#FFD60A}
-.cat .bolt .ic{width:10px;height:10px}
-.cat.sug .bolt{display:inline-flex}
-.cat[aria-pressed="true"]{border-color:var(--blue2);background:rgba(46,91,255,.2);box-shadow:0 0 0 3px rgba(46,91,255,.18)}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
-.tg small{display:block;color:var(--sec);font-size:12.5px}
-.sw{position:relative;width:46px;height:28px;border-radius:99px;background:#2A3352;border:0;flex:none;transition:background-color .25s}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:99px;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.sw[aria-checked="true"]{background:var(--mint)}
-.sw[aria-checked="true"]::after{transform:translateX(18px)}
-.assign{width:100%;margin-top:6px;height:48px;border-radius:14px}
-.toast{position:absolute;left:18px;right:18px;bottom:18px;padding:12px 14px;border-radius:14px;background:#10301F;border:1px solid rgba(46,230,166,.35);color:#9FF7D3;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:10px;transform:translateY(130%);opacity:0;transition:all .45s cubic-bezier(.2,.9,.25,1)}
-.toast.show{transform:none;opacity:1}
-.toast button{margin-left:auto;background:none;border:0;color:#fff;font-weight:700;font-size:13px}
+/* metas */
+.bar{width:0;height:100%;border-radius:99px;animation:fillIn 1.2s cubic-bezier(.32,.72,0,1) .8s both}
+.trust{border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.trust .dot{width:40px;height:40px;background:#2F5D50;color:#fff;font-size:18px}
+.trust b{font-size:17px;font-weight:500}
+.trust span:last-child{font-size:14px;line-height:1.5;color:var(--muted)}
 
-/* recurrentes */
-.rec{padding:22px}
-.rec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.rec-h .t{font-size:13px;color:var(--sec)}
-.rec-h .v{font-size:34px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.rec-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:14px 0 6px;background:var(--el2)}
-.rec-bar span{height:100%}
-.rec-leg{display:flex;justify-content:space-between;font-size:12px;color:var(--sec)}
-.rec-list{margin-top:14px;display:flex;flex-direction:column}
-.ri{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
-.ri .lg{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
-.ri .lg .ic{width:18px;height:18px}
-.ri .nm{font-weight:600;font-size:15px}
-.ri .sb{font-size:12.5px;color:var(--sec)}
-.ri .am{margin-left:auto;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
-.badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:700}
-.b-ok{background:rgba(46,230,166,.15);color:#7FF5C9}
-.b-soon{background:rgba(255,159,10,.16);color:#FFC266}
-.detect{margin-top:12px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(100deg,rgba(139,92,246,.2),rgba(46,91,255,.14));border:1px solid rgba(139,92,246,.35);font-size:14px}
-.detect .ic{color:#C4B5FD;width:18px;height:18px}
-.detect b{display:block}
-.detect span{color:var(--sec);font-size:12.5px}
-.detect a{margin-left:auto;font-weight:700;color:#C4B5FD;font-size:13px}
-
-/* features */
-.feats{padding:100px 0}
-.fx{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
-.flist{display:flex;flex-direction:column;gap:8px}
-.fbtn{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;background:transparent;border:1px solid transparent;transition:background-color .2s,border-color .2s}
-.fbtn:hover{background:rgba(255,255,255,.03)}
-.fbtn[aria-selected="true"]{background:var(--sf);border-color:var(--line2)}
-.fbtn[aria-selected="true"]::after{content:"";position:absolute;left:0;top:14px;bottom:14px;border-inline-start:3px solid var(--blue2);border-radius:3px}
-.fbtn .fi{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff}
-.fbtn .fi .ic{width:20px;height:20px}
-.fbtn .ft{font-weight:600;font-size:16px;letter-spacing:-.2px}
-.fbtn .fs{font-size:13.5px;color:var(--sec)}
-.fbtn .grp{margin-left:auto;font-family:"Geist Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right}
-.fpanel{padding:clamp(24px,3vw,36px);position:sticky;top:90px;overflow:hidden;min-height:440px}
-.fpanel .glow{position:absolute;inset:-30% -30% auto auto;width:80%;aspect-ratio:1;border-radius:999px;opacity:.35;filter:blur(30px);transition:background-color .4s;pointer-events:none}
-.fpanel h3{position:relative;margin:14px 0 10px;font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
-.fpanel p.pitch{position:relative;margin:0;color:#C9D1E8;font-size:16.5px;text-wrap:pretty}
-.fsteps{position:relative;list-style:none;margin:26px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
-.fsteps li{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.fsteps .k{width:26px;height:26px;border-radius:99px;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--el2)}
-.fsteps b{display:block;font-size:15px}
-.fsteps span{font-size:14px;color:var(--sec)}
-.fpanel .howto{position:relative;margin-top:6px;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.12em;color:var(--mute)}
-.fade-swap{animation:swap .45s cubic-bezier(.2,.8,.2,1)}
-@keyframes swap{from{opacity:0;transform:translateY(10px)}}
-@media (max-width:900px){.fx{grid-template-columns:1fr}.fpanel{position:relative;top:0;min-height:0}.fbtn .grp{display:none}}
-
-/* extras */
-.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
-.ex{padding:20px;display:flex;flex-direction:column;gap:10px}
-.ex .ic{width:20px;height:20px;color:var(--sky)}
-.ex b{font-size:15.5px;letter-spacing:-.2px}
-.ex span{font-size:13.5px;color:var(--sec)}
-@media (max-width:1000px){.extras{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.extras{grid-template-columns:1fr}}
-
-/* friends */
-.friends .card{padding:22px}
-.fr-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.fr-row:first-of-type{border-top:0}
-.av{width:40px;height:40px;border-radius:99px;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
-.fr-row .nm{font-weight:600}
-.fr-row .sb{font-size:12.5px;color:var(--sec)}
-.fr-row .am{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.fr-row .am small{display:block;font-weight:500;font-size:12px;color:var(--sec)}
-.prog{height:6px;border-radius:99px;background:var(--el2);overflow:hidden;margin-top:6px;width:110px;margin-left:auto}
-.prog span{display:block;height:100%;background:var(--mint);border-radius:99px;width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
-.remind{display:flex;gap:10px;margin-top:14px}
-.remind .btn{flex:1;height:46px;border-radius:14px;font-size:14px}
-.ping{animation:ping .7s cubic-bezier(.3,1.6,.5,1)}
-@keyframes ping{40%{transform:scale(1.06) rotate(-2deg)}70%{transform:scale(.98) rotate(1deg)}}
-
-/* metas y asistente */
-.goals{padding:22px;display:flex;flex-direction:column;gap:14px}
-.goals-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.goals-top .t{font-size:13px;color:var(--sec)}
-.goals-top .v{font-size:34px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.goals-top .v small{font-size:15px;font-weight:600;color:var(--sec);letter-spacing:0}
-.goals-meta{display:flex;flex-wrap:wrap;gap:8px}
-.gchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--el);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:#D3DAEE}
-.gchip .ic{width:14px;height:14px}
-.ask-box{padding:16px;border-radius:18px;background:#0B1022;border:1px solid var(--line2);display:flex;flex-direction:column;gap:12px}
-.ask-q{font-size:16px;font-weight:700;letter-spacing:-.2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.ask-q .hl-amt{color:#79A8FF;background:rgba(46,91,255,.18);padding:2px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
-.ask-q .hl-occ{color:#C4B5FD;background:rgba(139,92,246,.18);padding:2px 8px;border-radius:8px}
-.ask-slider{width:100%;accent-color:var(--blue2);cursor:pointer}
-.ask-verdict{font-size:14px;color:var(--sec);line-height:1.5}
-.ask-verdict strong{color:var(--mint);font-weight:700}
-.ask-verdict strong.warn{color:var(--amber)}
-.ask-verdict .sv{color:#7FF5C9;font-weight:600}
-.ask-verdict .am{color:#79A8FF;font-weight:600}
-.fr-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--el);border:1px solid var(--line);margin-bottom:14px}
-.fr-tabs span{padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--sec)}
-.fr-tabs span.on{background:var(--el2);color:var(--tx)}
-.fr-bal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.fr-bal div{padding:12px 14px;border-radius:14px;background:var(--el);border:1px solid var(--line)}
-.fr-bal small{display:block;font-size:12px;color:var(--sec)}
-.fr-bal b{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.fr-streak{margin-top:12px;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;background:rgba(255,159,10,.1);border:1px solid rgba(255,159,10,.28);font-size:13px;color:#FFD591}
-.fr-streak .ic{width:17px;height:17px;color:var(--amber)}
-@media (min-width:521px){.perk.wide{grid-column:1 / -1}}
-
-/* pro */
-.pro{padding:100px 0}
-.pro-box{position:relative;overflow:hidden;padding:clamp(28px,5vw,64px);border-radius:36px;background:linear-gradient(160deg,#141033,#0B0F24 55%);border:1px solid rgba(139,92,246,.3)}
-.pro-box::before{content:"";position:absolute;inset:-30% auto auto -10%;width:60%;aspect-ratio:1;border-radius:999px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%);pointer-events:none}
-.pro-grid{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,64px);align-items:start}
-.pro-grad{background:linear-gradient(100deg,#C4B5FD,#8B5CF6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.perks{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:28px}
-.perk{display:flex;gap:12px}
-.perk i{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 18px -8px rgba(0,0,0,.6)}
-.perk i::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%)}
-.perk i .ic{position:relative;color:#fff;font-size:0}
-.perk i .ic{width:22px;height:22px}
-.perk b{display:block;font-size:15px}
-.perk div>span{font-size:13.5px;color:var(--sec)}
-.plans{display:flex;flex-direction:column;gap:12px}
-.plan{padding:24px;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(196,181,253,.3)}
-.plan .pr{font-size:48px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.plan .pr small{font-size:16px;font-weight:600;color:var(--sec);letter-spacing:0}
-.plan .dt{margin-top:8px;color:var(--sec);font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.save{display:inline-flex;height:22px;padding:0 8px;border-radius:99px;background:rgba(46,230,166,.16);color:#7FF5C9;font-size:11px;font-weight:700;align-items:center;letter-spacing:.04em}
-.plan .btn{width:100%;margin-top:20px;background:linear-gradient(100deg,#8B5CF6,#6D4AE0);color:#fff;box-shadow:0 18px 40px -14px rgba(139,92,246,.8)}
-.free{font-size:13.5px;color:var(--sec);display:flex;gap:10px}
-.free .ic{color:var(--mint);margin-top:3px}
-@media (max-width:900px){.pro-grid{grid-template-columns:1fr}}
-@media (max-width:520px){.perks{grid-template-columns:1fr}}
-
-/* privacy */
-.priv{padding:90px 0}
-.priv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.pv{padding:24px;display:flex;flex-direction:column;gap:14px}
-.pv .ic{width:24px;height:24px;color:var(--mint)}
-.pv b{font-size:17px;letter-spacing:-.3px;line-height:1.25}
-.pv span{color:var(--sec);font-size:14px}
-.mask-demo{font-variant-numeric:tabular-nums;cursor:pointer;border-bottom:1px dashed var(--mute)}
-@media (max-width:1000px){.priv-grid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.priv-grid{grid-template-columns:1fr}}
-
-/* faq */
-.faq{padding:60px 0 90px}
-.faq-list{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-details{border-radius:18px;background:var(--sf);border:1px solid var(--line);padding:0 22px;transition:border-color .2s}
-details[open]{border-color:var(--line2)}
-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;font-weight:600;font-size:16.5px;cursor:pointer}
-summary::-webkit-details-marker{display:none}
-summary .ic{transition:transform .3s;color:var(--sec)}
-details[open] summary .ic{transform:rotate(180deg)}
-details p{margin:0 0 20px;color:var(--sec);font-size:15px}
-
-/* final */
-.final{padding:110px 0 130px;text-align:center;overflow:hidden}
-.final::before{content:"";position:absolute;left:50%;top:40%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:999px;background:radial-gradient(circle,rgba(46,91,255,.35),transparent 60%);pointer-events:none}
-.final .icon{position:relative;width:120px;height:120px;border-radius:28px;margin:0 auto;box-shadow:0 40px 80px -24px rgba(46,91,255,.9)}
-.final h2{position:relative;margin:36px auto 0;font-size:clamp(42px,7.6vw,100px);line-height:.93;letter-spacing:-.05em;font-weight:800;max-width:11em;text-wrap:balance}
-.final p{position:relative;margin:22px auto 0;color:var(--sec);font-size:18px;max-width:32em}
-.final .cta-row{justify-content:center;position:relative}
-
-footer{border-top:1px solid var(--line);padding:30px 0 44px;font-size:13px;color:var(--mute)}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
-footer .brand{font-size:14px;font-weight:600;color:var(--sec)}
-footer .brand img{width:24px;height:24px;border-radius:7px}
-footer nav{display:flex;gap:24px}
-footer nav a:hover{color:var(--tx)}
-
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  [data-reveal]{opacity:1;transform:none}
-}
+footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding-top:26px;padding-bottom:40px;border-top:.5px solid var(--line);font-size:14px;color:var(--faint)}
 </style>
 </head>
 <body>
 
-<header class="nav" id="nav">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/icon-192.png" alt="">AlTanto</a>
-    <nav class="links" aria-label="Secciones">
-      <a href="#como">Cómo funciona</a>
-      <a href="#tino">Tino</a>
-      <a href="#metas">Metas</a>
-      <a href="#funciones">Funciones</a>
-      <a href="#pro">Pro</a>
-      <a href="#privacidad">Privacidad</a>
-    </nav>
-    <a class="btn btn-pri" href="#descargar">Descargar</a>
+<header class="px">
+  <a class="brand" href="#top" aria-label="AlTanto, inicio"><img src="assets/penguin.png" alt="">AlTanto</a>
+  <nav class="nav" aria-label="Secciones"><a href="#como">Cómo funciona</a><a href="#tino">Tino</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#privacidad">Privacidad</a></nav>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Cambiar a tema oscuro"><i class="ph-fill ph-moon"></i></button>
+    <a class="pill pill-fill" href="#descargar" style="height:42px;padding:0 20px;font-size:15px">Descargar</a>
   </div>
 </header>
 
 <main id="top">
-
-  <!-- HERO -->
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <span class="pill"><span class="dot"></span>Para iPhone · Hecha en Perú</span>
-        <h1><span class="y">Y…</span>¿ya estás <span class="grad">AlTanto</span> de tus gastos?</h1>
-        <p class="lead">Tu banco te escribe un correo por cada consumo. AlTanto lo lee, lo anota y te avisa en qué categoría quedó. Tú solo confirmas.</p>
-        <div class="cta-row">
-          <a class="btn btn-pri" href="#descargar"><svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.93 1.16 9.2.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.4 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.45-3.7zM14.07 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg>Descargar en App Store</a>
-          <a class="btn btn-sec" href="#como">Ver cómo funciona</a>
-        </div>
-        <div class="trust">
-          <div class="logos"><img src="assets/bcp.jpg" alt="BCP"><img src="assets/bbva.png" alt="BBVA"><img src="assets/interbank.png" alt="Interbank"><img src="assets/scotiabank.png" alt="Scotiabank"><img src="assets/pichincha.jpg" alt="Pichincha"><img src="assets/yape.png" alt="Yape"></div>
-          <span>BCP, BBVA, Interbank, Scotiabank, Pichincha, Falabella, Efectiva, Compartamos, Yape y Plin</span>
-        </div>
+  <section class="hero px">
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <span class="chip"><span class="ping"></span>Para iPhone · Hecha en Perú</span>
+      <h1>Tu banco te escribe. <span style="color:var(--accent)">AlTanto lo anota.</span></h1>
+      <p style="margin:0;font-size:clamp(17px,2.2vw,20px);line-height:1.5;color:var(--muted);max-width:30em;text-wrap:pretty">Cada consumo, Yape y Plin llega a tu correo. AlTanto lo lee, le pone categoría y te avisa. Tú solo miras cómo va tu mes.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a class="pill pill-fill" href="#descargar" style="gap:8px;height:54px;padding:0 26px;font-size:16px"><i class="ph-fill ph-apple-logo" style="font-size:19px"></i>Descargar en App Store</a>
+        <a class="pill pill-wash" href="#como" style="height:54px;padding:0 24px;font-size:16px">Ver cómo funciona</a>
       </div>
+      <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--faint)">
+        <div class="logos"><img src="assets/bcp.jpg" alt="BCP"><img src="assets/bbva.png" alt="BBVA"><img src="assets/interbank.png" alt="Interbank"><img src="assets/yape.png" alt="Yape"><img src="assets/plin.png" alt="Plin"></div>
+        <span>Lee 8 bancos, Yape y Plin</span>
+      </div>
+    </div>
 
-      <div class="phone-stage" id="stage">
-        <div class="phone" id="phone">
-          <div class="screen">
-            <div class="lock"></div>
-            <div class="island"></div>
-            <div class="status"><span>9:41</span><span class="r"><span class="ic" style="--i:url(assets/icons/signal.svg);width:15px;height:15px"></span><span class="ic" style="--i:url(assets/icons/wifi.svg);width:15px;height:15px"></span><span class="ic" style="--i:url(assets/icons/battery-full.svg);width:20px;height:20px"></span></span></div>
-            <div class="clock"><div class="d" id="lockDate">martes, 20 de octubre</div><div class="t">9:41</div></div>
-            <div class="stack" id="stack" aria-live="polite"></div>
-            <div class="homebar"></div>
-          </div>
-        </div>
-        <div class="float f1"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span>Clasificado por Tino</div>
-        <div class="float f2"><span class="ic" style="--i:url(assets/icons/circle-check.svg)"></span>Sin escribir nada</div>
+    <div class="stage" aria-hidden="true">
+      <div style="position:absolute;inset:40px 0;border-radius:40px;background:radial-gradient(60% 60% at 50% 45%,var(--soft),transparent 70%)"></div>
+      <div style="position:relative;width:100%;max-width:440px"><div style="position:relative;height:260px" id="stack"></div></div>
+      <div class="float" style="left:0;bottom:40px"><span class="dot" style="background:#D6451B"><i class="ph-fill ph-lightning"></i></span>Tino lo clasificó</div>
+      <div class="float" style="right:0;top:10px;animation-delay:-3s"><span class="dot" style="background:#2F5D50"><i class="ph-fill ph-check"></i></span>Sin escribir nada</div>
+    </div>
+  </section>
+
+  <section class="px" style="padding-top:20px;padding-bottom:90px;display:flex;flex-direction:column;gap:22px;align-items:center">
+    <span style="font-size:15px;color:var(--faint)">Lee los correos de</span>
+    <div class="mq-wrap"><div class="mq" id="mq"></div></div>
+  </section>
+
+  <section id="como" class="px" style="padding-bottom:clamp(64px,9vw,100px);display:flex;flex-direction:column;gap:40px">
+    <h2 class="h2" style="max-width:14em">Conectas tu correo una vez. <span style="color:var(--faint)">Lo demás pasa solo.</span></h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px">
+      <div class="card step">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">1</span></div><span class="dot" style="background:var(--fill);color:var(--on-fill)"><i class="ph-fill ph-envelope-simple-open"></i></span></div>
+        <h3>Conecta Gmail u Outlook</h3>
+        <p>En modo lectura, y solo busca los correos de tus bancos y billeteras. Puedes sumar varias cuentas.</p>
+      </div>
+      <div class="card step">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">2</span></div><span class="dot" style="background:#D6451B;color:#fff"><i class="ph-fill ph-tag"></i></span></div>
+        <h3>Tino le pone categoría</h3>
+        <p>Lee «PAYU*UBER TRIP» y escribe «Uber». Si no está seguro, te pregunta una sola vez.</p>
+      </div>
+      <div class="card step">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">3</span></div><span class="dot" style="background:#2F5D50;color:#fff"><i class="ph-fill ph-bell-ringing"></i></span></div>
+        <h3>Te avisa y listo</h3>
+        <p>Un aviso te dice dónde quedó cada gasto. A las 22:00, cómo cerró tu día.</p>
       </div>
     </div>
   </section>
 
-  <!-- BANCOS -->
-  <section class="banks" aria-label="Bancos y billeteras compatibles">
-    <div class="mono">Lee los correos de</div>
-    <div class="mq" id="mq"></div>
+  <section id="tino" class="px split" style="padding-bottom:clamp(64px,9vw,100px)">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <span class="eyebrow">Tino</span>
+      <h2 class="h2">Clasificas una vez. Lo que venga, ya llega ordenado.</h2>
+      <p class="lead">Elige la categoría y decide si vale para lo que llegue y para lo que tenías pendiente. Si te equivocas, deshaces.</p>
+    </div>
+    <div class="demo">
+      <div class="card" style="border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500"><img src="assets/bbva.png" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover">BBVA · Procesos<span style="margin-left:auto;font-size:12px;color:var(--faint);font-weight:400">hace 1 min</span></div>
+        <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;letter-spacing:.01em;line-height:1.6;color:var(--muted)">Comercio: <b style="color:var(--ink);background:var(--soft);padding:1px 5px;border-radius:6px">DLC*WONG BENAVIDES LIMA</b><br>Monto: <b style="color:var(--ink)">S/ 142.30</b></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:4px 4px 0"><span class="dot" style="width:46px;height:46px;background:var(--link);color:#fff;font-size:19px;font-weight:600">W</span><div style="flex:1"><div style="font-size:20px;font-weight:500;letter-spacing:-.4px">Wong</div><div style="font-size:13px;color:var(--muted)">BBVA Débito · hoy, 9:38</div></div><span class="tab" style="font-size:22px;font-weight:500;letter-spacing:-.6px;white-space:nowrap;flex:none">S/ 142.30</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0"><span style="font-size:17px;font-weight:500">Categoría</span><span style="font-size:13px;color:var(--muted)">Tino sugiere Supermercado</span></div>
+      <div class="cats" id="cats" role="group" aria-label="Categoría"></div>
+      <div class="card" style="border-radius:24px;padding:4px 16px">
+        <button class="opt" id="ruleOpt" type="button" role="switch" aria-checked="true"><div style="flex:1"><div class="t">Los que lleguen</div><div class="s">Lo próximo de Wong entra ya clasificado</div></div><span class="sw"><i></i></span></button>
+        <div style="height:.5px;background:var(--wash)"></div>
+        <button class="opt" id="prevOpt" type="button" role="switch" aria-checked="false"><div style="flex:1"><div class="t">Los anteriores</div><div class="s">Ordena también 3 pendientes de Wong</div></div><span class="sw"><i></i></span></button>
+      </div>
+      <button class="assign" id="assign" type="button">Asignar a Supermercado</button>
+      <div class="toast" id="toast" role="status" aria-live="polite"><i class="ph-fill ph-check-circle" style="font-size:19px;flex:none"></i><span id="toastTxt" style="flex:1;min-width:0"></span><button id="undo" type="button" tabindex="-1">Deshacer</button></div>
+    </div>
   </section>
 
-  <!-- CÓMO FUNCIONA -->
-  <section class="how" id="como">
-    <div class="wrap">
-      <div class="sec-head" data-reveal>
-        <span class="mono">Cómo funciona</span>
-        <h2 class="h2">Conectas tu correo una vez.<br><span style="color:var(--sec)">Lo demás pasa solo.</span></h2>
+  <section id="metas" class="px" style="padding-bottom:clamp(64px,9vw,110px);display:flex;flex-direction:column;gap:40px">
+    <div class="split" style="align-items:end">
+      <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">Metas y Recurrentes</span><h2 class="h2">Sabes cuánto puedes gastar hoy.</h2></div>
+      <p class="lead" style="max-width:30em">«Ordenar mi mes» aparta tus pagos fijos y reparte el resto en días. Lo que se cobra cada mes lo ves venir antes de que llegue.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:stretch">
+      <div style="background:var(--face);color:#fff;border-radius:30px;padding:32px;display:flex;flex-direction:column;gap:28px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:500">Metas</span><span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;background:rgba(127,211,168,.16);color:#7FD3A8;font-size:13px;font-weight:600"><span style="width:7px;height:7px;border-radius:50%;background:#7FD3A8"></span>14 días en verde</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;color:rgba(255,255,255,.65)">Puedes gastar hoy</span><span class="tab" style="font-size:clamp(48px,9vw,64px);font-weight:500;letter-spacing:-.035em;line-height:1">S/ 85.00</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px"><div style="position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.14)"><div class="bar" style="width:44%;background:#FF8A65"></div><div style="position:absolute;left:58%;top:-3px;width:2px;height:14px;border-radius:1px;background:var(--card)"></div></div><div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.65)"><span>Gastaste S/ 37 de S/ 85</span><span>Ritmo del día 12</span></div></div>
+        <div style="margin-top:auto;display:flex;align-items:center;gap:16px;padding:16px;border-radius:22px;background:rgba(255,255,255,.07)"><img src="assets/medal_oro.png" alt="" style="width:56px;height:56px;object-fit:contain;flex:none"><div><div style="font-size:16px;font-weight:500">Cierra el mes en verde</div><div style="font-size:13.5px;color:rgba(255,255,255,.65)">y ganas tu medalla de oro</div></div></div>
       </div>
-      <div class="steps">
-        <article class="card step" data-reveal>
-          <span class="n">01</span>
-          <span class="glyph" style="background:rgba(46,91,255,.18);color:var(--sky)"><span class="ic" style="--i:url(assets/icons/inbox.svg)"></span></span>
-          <h3>Conecta Gmail u Outlook</h3>
-          <p>Puedes sumar varias cuentas de correo. AlTanto solo busca los correos de tus bancos y billeteras, en modo lectura.</p>
-          <span class="line"></span>
-        </article>
-        <article class="card step" data-reveal style="transition-delay:.1s">
-          <span class="n">02</span>
-          <span class="glyph" style="background:rgba(46,230,166,.15);color:var(--mint)"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span></span>
-          <h3>Tino lo clasifica</h3>
-          <p>Reconoce el comercio («Uber», no «PAYU*UBER TRIP») y le pone categoría cuando está seguro. Si no, te pregunta una sola vez.</p>
-          <span class="line"></span>
-        </article>
-        <article class="card step" data-reveal style="transition-delay:.2s">
-          <span class="n">03</span>
-          <span class="glyph" style="background:rgba(255,159,10,.16);color:#FFC266"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span></span>
-          <h3>Te avisa y listo</h3>
-          <p>Un aviso 2 en 1 te dice si se registró y dónde quedó. Mantenlo presionado para corregirlo, y a las 22:00 te recuerda lo que faltó o cómo cerró tu día.</p>
-          <span class="line"></span>
-        </article>
+      <div class="card" style="border-radius:30px;padding:32px;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:500">Recurrentes</span><span style="font-size:13px;color:var(--muted)">4 de 6 pagados</span></div>
+        <span class="tab" style="font-size:clamp(34px,7vw,44px);font-weight:500;letter-spacing:-.033em;line-height:1;margin-top:24px">S/ 612.70</span>
+        <div style="height:8px;border-radius:99px;overflow:hidden;background:var(--track);margin-top:18px"><div class="bar" style="width:58%;background:#2F5D50"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:10px 0 14px"><span>Pagado S/ 355.10</span><span>Falta S/ 257.60</span></div>
+        <div class="row"><span class="dot" style="width:40px;height:40px;background:#E50914;color:#fff;font-size:17px;font-weight:600">N</span><div style="flex:1;min-width:0"><div class="t">Netflix</div><div class="s">día 12 · compartida</div></div><span class="badge" style="color:var(--pos);background:var(--posbg)">Pagado</span></div>
+        <div class="row"><span class="dot" style="width:40px;height:40px;background:#E0A526;color:#fff;font-size:17px"><i class="ph-fill ph-lightning"></i></span><div style="flex:1;min-width:0"><div class="t">Luz del Sur</div><div class="s">día 24 · pago fijo</div></div><span class="badge" style="color:var(--warn);background:var(--warnbg)">En 4 días</span></div>
+        <div class="row"><span class="dot" style="width:40px;height:40px;background:#2E5AC8;color:#fff;font-size:17px"><i class="ph-fill ph-laptop"></i></span><div style="flex:1;min-width:0"><div class="t">Cuota laptop</div><div class="s">cuota 5 de 12</div></div><span class="badge" style="color:var(--warn);background:var(--warnbg)">En 8 días</span></div>
       </div>
     </div>
   </section>
 
-  <!-- TINO -->
-  <section class="split" id="tino">
-    <div class="wrap split-grid">
-      <div class="copy" data-reveal>
-        <span class="mono">Conoce a Tino</span>
-        <h2 class="h2">Clasifica una vez.<br><span class="grad">AlTanto hace el resto.</span></h2>
-        <p class="lead">Tino es quien ordena tus gastos. Pone la categoría solo cuando el comercio está en su directorio con alta confianza; lo demás te lo sugiere con un rayo. Y cuando eliges, puedes convertirlo en regla.</p>
-        <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>«Los que lleguen» crea la regla: lo próximo de ese comercio entra ya clasificado.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>«Los anteriores» ordena también lo que tenías pendiente.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>¿Te equivocaste? Tienes «Deshacer».</li>
-        </ul>
+  <section id="amigos" class="px split" style="padding-bottom:clamp(64px,9vw,110px)">
+    <div class="card" style="border-radius:30px;padding:28px;display:flex;flex-direction:column">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div style="background:var(--card2);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--muted)">Te deben</span><span class="tab" style="font-size:clamp(22px,5.5vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1;color:var(--pos)">S/ 180.00</span></div>
+        <div style="background:var(--card2);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--muted)">Debes</span><span class="tab" style="font-size:clamp(22px,5.5vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1;color:var(--warn)">S/ 45.00</span></div>
       </div>
-      <div class="card demo" data-reveal>
-        <div class="mail">
-          <div class="from"><img src="assets/bbva.png" alt="">BBVA · Procesos <span style="margin-left:auto;font-weight:400;color:var(--mute);font-size:12px">hace 1 min</span></div>
-          <div class="raw">Consumo con tu tarjeta ••7712<br>Comercio: <b>DLC*WONG BENAVIDES LIMA</b><br>Monto: <b>S/ 142.30</b></div>
-        </div>
-        <div class="arrow"><span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></div>
-        <div class="sheet" id="sheet">
-          <div class="sheet-h">
-            <span class="mlogo">W</span>
-            <div><div class="nm">Wong</div><div class="sub">BBVA Débito · hoy, 9:38</div></div>
-            <span class="amt">S/ 142.30</span>
-          </div>
-          <div class="cats" id="cats" role="group" aria-label="Categoría"></div>
-          <div class="tg"><div>Los que lleguen<small>Crea una regla para Wong</small></div><button class="sw" role="switch" aria-checked="false" aria-label="Los que lleguen"></button></div>
-          <div class="tg"><div>Los anteriores<small>Clasifica también 3 pendientes de Wong</small></div><button class="sw" role="switch" aria-checked="false" aria-label="Los anteriores"></button></div>
-          <button class="btn btn-pri assign" id="assign">Asignar a Supermercado</button>
-          <div class="toast" id="toast"><span class="ic" style="--i:url(assets/icons/circle-check.svg)"></span><span id="toastTxt">Listo</span><button type="button" id="undo">Deshacer</button></div>
-        </div>
-      </div>
+      <div class="row"><span class="dot" style="width:40px;height:40px;background:#E7E0FA;color:#53349F;font-size:14px;font-weight:600">MA</span><div style="flex:1;min-width:0"><div class="t">María</div><div class="s">Pagó por Yape · ayer</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--pos)">Cobrado</div></div></div>
+      <div class="row"><span class="dot" style="width:40px;height:40px;background:var(--posbg);color:#1F6640;font-size:14px;font-weight:600">DI</span><div style="flex:1;min-width:0"><div class="t">Diego</div><div class="s">Avisado en el chat del grupo</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--warn)">Pendiente</div></div></div>
+      <div class="row"><span class="dot" style="width:40px;height:40px;background:var(--soft);color:var(--link);font-size:14px;font-weight:600">LU</span><div style="flex:1;min-width:0"><div class="t">Lucía</div><div class="s">Sin app · avisada por WhatsApp</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--warn)">Pendiente</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><span class="pill pill-wash" style="justify-content:center;gap:8px;height:50px;font-size:15px"><i class="ph-fill ph-bell-ringing"></i>Recordar</span><span class="pill pill-fill" style="justify-content:center;height:50px;font-size:15px">Cobrar por Yape</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px;max-width:30em">
+      <span class="eyebrow">Amigos y deudas</span>
+      <h2 class="h2">Pagaste tú. Que te devuelvan.</h2>
+      <p class="lead">Reparte un gasto con amigos, tengan la app o no. AlTanto lleva lo que te deben y lo que debes, y les recuerda por ti.</p>
     </div>
   </section>
 
-  <!-- RECURRENTES -->
-  <section class="split">
-    <div class="wrap split-grid flip">
-      <div class="copy" data-reveal>
-        <span class="mono">Recurrentes</span>
-        <h2 class="h2">Lo que se cobra cada mes, <span class="grad">antes de que se cobre.</span></h2>
-        <p class="lead">AlTanto detecta tus suscripciones y deja que tú también definas tus pagos fijos, cuotas y cobros anuales como espacios que se llenan solos cuando llega el correo.</p>
-        <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Suscripciones detectadas o definidas por ti; si pagas en efectivo, las asocias al pago.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Si un cobro esperado no llega, a las 10:00 te avisa para asociarlo u omitirlo ese mes.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Los pagos anuales cuentan solo en su mes, y puedes compartir recurrentes entre amigos.</li>
-        </ul>
-      </div>
-      <div class="card rec" data-reveal>
-        <div class="rec-h"><div><div class="t">Recurrentes · octubre</div><div class="v" data-count="612.70">S/ 0.00</div></div><span class="badge b-ok">4 de 6 pagados</span></div>
-        <div class="rec-bar"><span style="width:58%;background:var(--mint)"></span><span style="width:42%;background:rgba(255,255,255,.12)"></span></div>
-        <div class="rec-leg"><span>Pagado S/ 355.10</span><span>Falta S/ 257.60</span></div>
-        <div class="rec-list">
-          <div class="ri"><span class="lg" style="background:#E50914;color:#fff">N</span><div><div class="nm">Netflix</div><div class="sb">día 12 · suscripción · compartida</div></div><div class="am">S/ 44.90<br><span class="badge b-ok">Pagado</span></div></div>
-          <div class="ri"><span class="lg" style="background:#1DB954;color:#04140A">S</span><div><div class="nm">Spotify</div><div class="sb">día 15 · suscripción</div></div><div class="am">S/ 21.90<br><span class="badge b-ok">Pagado</span></div></div>
-          <div class="ri"><span class="lg" style="background:rgba(255,214,10,.18);color:#FFD60A"><span class="ic" style="--i:url(assets/icons/zap.svg)"></span></span><div><div class="nm">Luz del Sur</div><div class="sb">día 24 · espacio definido</div></div><div class="am">S/ 128.00<br><span class="badge b-soon">En 4 días</span></div></div>
-          <div class="ri"><span class="lg" style="background:rgba(46,91,255,.2);color:var(--sky)"><span class="ic" style="--i:url(assets/icons/repeat.svg)"></span></span><div><div class="nm">Cuota laptop</div><div class="sb">cuota 5 de 12 · día 28</div></div><div class="am">S/ 129.60<br><span class="badge b-soon">En 8 días</span></div></div>
-        </div>
-        <div class="detect"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span><div><b>2 suscripciones detectadas</b><span>iCloud+ y ChatGPT se cobran cada mes</span></div><a href="#funciones">Revisar</a></div>
-      </div>
+  <section id="privacidad" class="px" style="padding-bottom:clamp(64px,9vw,100px);display:flex;flex-direction:column;gap:32px">
+    <h2 style="margin:0;font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.033em;font-weight:500">Tu información bancaria se queda contigo</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px">
+      <div class="card trust"><span class="dot"><i class="ph-fill ph-eye"></i></span><b>Solo lectura</b><span>No puede enviar, borrar ni mover tus correos.</span></div>
+      <div class="card trust"><span class="dot"><i class="ph-fill ph-funnel"></i></span><b>Solo tus bancos</b><span>Busca remitentes de bancos y billeteras, nada más.</span></div>
+      <div class="card trust"><span class="dot"><i class="ph-fill ph-device-mobile"></i></span><b>En tu iPhone</b><span>Tus movimientos se guardan en el teléfono.</span></div>
+      <div class="card trust"><span class="dot"><i class="ph-fill ph-lock"></i></span><b>Face ID</b><span>Bloquea la app y abre con los montos tapados.</span></div>
     </div>
   </section>
 
-  <!-- METAS Y ASISTENTE -->
-  <section class="split" id="metas">
-    <div class="wrap split-grid">
-      <div class="copy" data-reveal>
-        <span class="mono">Metas y Asistente</span>
-        <h2 class="h2">Tu mes en orden.<br><span class="grad">Tu día, con margen claro.</span></h2>
-        <p class="lead">«Ordenar mi mes» separa tus pagos fijos y extraordinarios para decirte cuánto puedes gastar por día, semana o mes. Cierra cada mes con racha, logros y medallas 3D.</p>
-        <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Vista por Día, Semana y Mes, con detalle diario y calendario de días en verde.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Asistente de decisión: pregúntale «¿Puedo gastar S/ 100?» y ajusta el escenario al instante.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Medalla 3D y racha mensual en Metas › Historial al cerrar cada mes.</li>
-        </ul>
-      </div>
-      <div class="card goals" data-reveal>
-        <div class="goals-top">
-          <div><div class="t">Metas · Puedes hoy</div><div class="v" id="goalToday">S/ 85.00 <small>/ día</small></div></div>
-          <span class="badge b-ok">14 días en verde</span>
-        </div>
-        <div class="goals-meta">
-          <span class="gchip"><span class="ic" style="--i:url(assets/icons/award.svg);color:#FFD60A"></span><span style="color:#FFD60A">Medalla de oro</span></span>
-          <span class="gchip"><span class="ic" style="--i:url(assets/icons/target.svg)"></span>Fijos apartados</span>
-          <span class="gchip"><span class="ic" style="--i:url(assets/icons/sparkles.svg)"></span>Asistente local</span>
-        </div>
-        <div class="ask-box">
-          <div class="ask-q">¿Puedo <span class="hl-occ">salir hoy</span> con <span class="hl-amt" id="askAmtLabel">S/ 80</span>?</div>
-          <input class="ask-slider" id="askSlider" type="range" min="30" max="150" step="10" value="80" aria-label="Monto de la salida">
-          <div class="tg" style="padding:8px 0 4px">
-            <div>Incluir taxi ida y vuelta<small>Calculado aparte del consumo (≈ S/ 20)</small></div>
-            <button type="button" class="sw" id="taxiSw" role="switch" aria-checked="true" aria-label="Incluir taxi"></button>
-          </div>
-          <div class="ask-verdict" id="askVerdict"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FUNCIONES -->
-  <section class="feats" id="funciones">
-    <div class="wrap">
-      <div class="sec-head" data-reveal>
-        <span class="mono">Funciones de AlTanto</span>
-        <h2 class="h2">Pequeños trucos que te ahorran<br><span style="color:var(--sec)">el resto del trabajo.</span></h2>
-      </div>
-      <div class="fx" data-reveal>
-        <div class="flist" id="flist" role="tablist" aria-label="Funciones"></div>
-        <div class="card fpanel" id="fpanel" role="tabpanel" aria-live="polite"></div>
-      </div>
-      <div class="extras">
-        <div class="card ex" data-reveal><span class="ic" style="--i:url(assets/icons/repeat.svg)"></span><b>«Me devolvieron»</b><span>Si la tienda o tu banco te reembolsó todo o una parte, descuéntalo sin mezclarlo con deudas.</span></div>
-        <div class="card ex" data-reveal style="transition-delay:.06s"><span class="ic" style="--i:url(assets/icons/chart-column.svg)"></span><b>Analítica por comercio</b><span>Cuánto le dejas a cada lugar, mes a mes, y el ritmo de gasto directo en Categorías.</span></div>
-        <div class="card ex" data-reveal style="transition-delay:.12s"><span class="ic" style="--i:url(assets/icons/palette.svg)"></span><b>Apariencia a tu gusto</b><span>Estilos guardados, tipografías, fondos animados y modo oscuro elevado o negro puro.</span></div>
-        <div class="card ex" data-reveal style="transition-delay:.18s"><span class="ic" style="--i:url(assets/icons/lock.svg)"></span><b>Face ID</b><span>Bloquea la app y que empiece con los montos tapados si quieres.</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- AMIGOS -->
-  <section class="split friends">
-    <div class="wrap split-grid flip">
-      <div class="copy" data-reveal>
-        <span class="mono">Amigos · Social, Chats y Deudas</span>
-        <h2 class="h2">Pagaste tú.<br><span class="grad">Que te devuelvan.</span></h2>
-        <p class="lead">Reparte un gasto con amigos (tengan la app o no), conversa en grupos y chats con pagos por Yape o Plin, y lleva al día lo que te deben y lo que debes.</p>
-        <ul class="ticks">
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Deudas en ambos sentidos, confirmación de «Ya te pagué» y cobros automáticos por Yape o Plin.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Grupos y Chats con burbujas de gastos, reacciones con emoji y acceso directo para pagar.</li>
-          <li><span class="ic" style="--i:url(assets/icons/check.svg)"></span>Ranking de «Rachas sin gastar» (solo días, sin montos) y vista previa antes de compartir tu mes.</li>
-        </ul>
-      </div>
-      <div class="card" data-reveal>
-        <div class="fr-tabs" aria-hidden="true"><span>Social</span><span>Chats</span><span class="on">Deudas</span></div>
-        <div class="fr-bal">
-          <div><small>Te deben</small><b>S/ 180.00</b></div>
-          <div><small>Debes</small><b style="color:#FFC266">S/ 45.00</b></div>
-        </div>
-        <div class="fr-row"><span class="av" style="background:#3B2A72;color:#C4B5FD">MA</span><div><div class="nm">María</div><div class="sb">Pagó por Yape · ayer</div></div><div class="am">S/ 60.00<small>recuperado</small><div class="prog"><span data-w="100%"></span></div></div></div>
-        <div class="fr-row"><span class="av" style="background:#123A2E;color:#7FF5C9">DI</span><div><div class="nm">Diego</div><div class="sb">Avisado en chat de grupo</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
-        <div class="fr-row"><span class="av" style="background:#4A2A12;color:#FFC266">LU</span><div><div class="nm">Lucía</div><div class="sb">Sin app · avisada por WhatsApp</div></div><div class="am">S/ 60.00<small>pendiente</small><div class="prog"><span data-w="0%"></span></div></div></div>
-        <div class="fr-streak"><span class="ic" style="--i:url(assets/icons/flame.svg)"></span><span><b>Racha sin gastar · 1° del grupo</b> · 14 días (sin montos)</span></div>
-        <div class="remind"><button class="btn btn-sec" type="button" id="remind"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span><span>Recordar</span></button><a class="btn btn-pri" href="#descargar"><span class="ic" style="--i:url(assets/icons/user-plus.svg)"></span>Invitar</a></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRO -->
-  <section class="pro" id="pro">
-    <div class="wrap">
-      <div class="pro-box" data-reveal>
-        <div class="pro-grid">
-          <div>
-            <span class="mono" style="color:#C4B5FD">Opcional</span>
-            <h2 class="h2" style="margin-top:16px">AlTanto <span class="pro-grad">Pro</span></h2>
-            <p class="lead" style="margin-top:16px">Todo lo que ya usas, sin límites. Lo esencial es gratis; Pro es para quien quiere ir más allá.</p>
-            <div class="perks">
-              <div class="perk"><i style="background:#0A84FF"><span class="ic" style="--i:url(assets/icons/history.svg)"></span></i><div><b>Todo tu historial</b><span>Más allá de los últimos 3 meses.</span></div></div>
-              <div class="perk"><i style="background:#BF5AF2"><span class="ic" style="--i:url(assets/icons/brain.svg)"></span></i><div><b>Asistente con más memoria</b><span>Recuerda tus hábitos por más tiempo.</span></div></div>
-              <div class="perk"><i style="background:#FF453A"><span class="ic" style="--i:url(assets/icons/bell-ring.svg)"></span></i><div><b>Cobros más intensos</b><span>Que tus amigos no pasen por alto.</span></div></div>
-              <div class="perk"><i style="background:#40C8E0"><span class="ic" style="--i:url(assets/icons/cloud-upload.svg)"></span></i><div><b>Respaldo en la nube</b><span>Categorías y reglas a salvo si cambias de teléfono.</span></div></div>
-              <div class="perk"><i style="background:#30D158"><span class="ic" style="--i:url(assets/icons/laptop.svg)"></span></i><div><b>Sincronización entre dispositivos</b><span>iPhone, iPad y laptop, siempre al día.</span></div></div>
-              <div class="perk"><i style="background:#F28C28"><span class="ic" style="--i:url(assets/icons/palette.svg)"></span></i><div><b>Temas premium</b><span>Doce fondos animados para tu Resumen: seis de día y seis de noche.</span></div></div>
-              <div class="perk wide"><i style="background:#8B5CF6"><span class="ic" style="--i:url(assets/icons/user-round-plus.svg)"></span></i><div><b>Tu perfil, a tu manera</b><span>Cielos animados en tu cabecera, aura, marco con brillo y entrada especial en Social.</span></div></div>
-            </div>
-          </div>
-          <div class="plans">
-            <div class="plan">
-              <div class="pr" id="price">TBD</div>
-              <div class="dt" id="pdetail"><span>Precio por anunciar · habrá plan mensual y anual</span></div>
-              <a class="btn" href="#descargar">Probar 7 días gratis</a>
-            </div>
-            <div class="free"><span class="ic" style="--i:url(assets/icons/circle-check.svg)"></span>Gratis sigues teniendo 3 meses de historial, respaldo local y todos los temas de uno y dos colores.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRIVACIDAD -->
-  <section class="priv" id="privacidad">
-    <div class="wrap">
-      <div class="sec-head" data-reveal>
-        <span class="mono">Privacidad</span>
-        <h2 class="h2">Tus gastos se quedan<br><span class="grad">en tu iPhone.</span></h2>
-      </div>
-      <div class="priv-grid">
-        <div class="card pv" data-reveal><span class="ic" style="--i:url(assets/icons/inbox.svg)"></span><b>Solo lectura</b><span>Busca únicamente los correos de tus bancos. No escribe, no borra, no envía.</span></div>
-        <div class="card pv" data-reveal style="transition-delay:.06s"><span class="ic" style="--i:url(assets/icons/lock.svg)"></span><b>Cifrado en el teléfono</b><span>Tus movimientos del correo no se suben a ningún servidor.</span></div>
-        <div class="card pv" data-reveal style="transition-delay:.12s"><span class="ic" style="--i:url(assets/icons/users.svg)"></span><b>Tú decides qué se ve</b><span>Con amigos solo se comparte lo que marcaste, persona por persona.</span></div>
-        <div class="card pv" data-reveal style="transition-delay:.18s"><span class="ic" style="--i:url(assets/icons/eye.svg)"></span><b>Montos ocultos</b><span>Toca el ojo y <span class="mask-demo" id="maskDemo" role="button" tabindex="0">S/ 2,612.00</span> pasa a S/ •••.</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="faq">
-    <div class="wrap">
-      <div class="sec-head" data-reveal style="text-align:center;align-items:center"><span class="mono">Preguntas</span><h2 class="h2">Lo que todos preguntan</h2></div>
-      <div class="faq-list">
-        <details data-reveal><summary>¿Qué bancos y billeteras funcionan?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>BCP, BBVA, Interbank, Scotiabank (incluidas sus constancias), Banco Pichincha, Banco Falabella (CMR y Falabella.com), Financiera Efectiva, Compartamos Banco, Apple, Yape y Plin. Si tu banco te envía correos de tus consumos, AlTanto los puede leer desde Gmail u Outlook.</p></details>
-        <details data-reveal><summary>¿AlTanto lee todos mis correos?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>No. Solo busca los correos que envían tus bancos y billeteras, y en modo lectura. Puedes detener la lectura de un correo cuando quieras y tus movimientos se quedan en el teléfono. Más detalles en la <a href="privacidad/" style="color:var(--sky)">Política de privacidad</a>.</p></details>
-        <details data-reveal><summary>¿Y si pago en efectivo?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>Mantén presionado el «+» y dilo: «Almuerzo de hoy, 25 soles». También puedes escribirlo, o anotarlo desde un widget o un atajo de Siri.</p></details>
-        <details data-reveal><summary>¿Necesito crear una cuenta?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>No para empezar. AlTanto funciona también sin cuenta: anotas tus gastos a mano, por voz o desde un atajo. La cuenta sirve para lo social y el respaldo.</p></details>
-        <details data-reveal><summary>¿Cuánto cuesta?<span class="ic" style="--i:url(assets/icons/chevron-down.svg)"></span></summary><p>Lo esencial es gratis. El precio de AlTanto Pro todavía está por anunciarse; tendrá plan mensual y anual, con 7 días de prueba gratis.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA FINAL -->
-  <section class="final" id="descargar">
-    <div class="wrap">
-      <img class="icon" src="assets/icon-512.png" alt="AlTanto" data-reveal>
-      <h2 data-reveal>Tu banco te escribe.<br><span class="grad">AlTanto te avisa.</span></h2>
-      <p data-reveal>Deja de anotar y empieza a entender en qué se te va el mes. Gratis para iPhone.</p>
-      <div class="cta-row" data-reveal>
-        <a class="btn btn-pri" href="#" style="height:60px;padding:0 30px;font-size:17px;border-radius:18px"><svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.93 1.16 9.2.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.4 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.45-3.7zM14.07 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg>Descargar en App Store</a>
-      </div>
-    </div>
+  <section id="descargar" style="margin:0 clamp(20px,5vw,56px) 56px;background:#D6451B;color:#fff;border-radius:36px;padding:clamp(28px,6vw,64px);display:flex;flex-wrap:wrap;align-items:center;gap:clamp(24px,4vw,48px)">
+    <img src="assets/penguin.png" alt="" style="width:clamp(96px,14vw,150px);height:clamp(96px,14vw,150px);border-radius:50%;background:#fff;object-fit:cover;flex:none">
+    <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:14px"><h2 style="margin:0;font-size:clamp(34px,6vw,58px);line-height:1.02;letter-spacing:-.035em;font-weight:500">¿Ya estás AlTanto de tus gastos?</h2><p style="margin:0;font-size:18px;color:#fff">Conecta tu correo y mira tu mes ordenado en minutos.</p></div>
+    <a class="pill" href="#descargar" style="gap:8px;height:56px;padding:0 26px;background:var(--card);color:var(--ink);font-size:16px;flex:none"><i class="ph-fill ph-apple-logo" style="font-size:19px"></i>App Store</a>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span class="brand"><img src="assets/icon-192.png" alt="">© 2026 AlTanto</span>
-    <nav aria-label="Legal"><a href="privacidad/">Privacidad</a><a href="terminos/">Términos</a><a href="soporte/">Soporte</a></nav>
-  </div>
+<footer class="px">
+  <div style="display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500"><img src="assets/penguin.png" alt="" style="width:26px;height:26px;border-radius:50%;background:#fff;object-fit:cover">AlTanto · Hecha en Perú</div>
+  <nav style="display:flex;gap:24px"><a href="privacidad/">Privacidad</a><a href="terminos/">Términos</a><a href="soporte/">Soporte</a></nav>
 </footer>
 
 <script>
-(() => {
-  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const icon = n => `<span class="ic" style="--i:url(assets/icons/${n}.svg)"></span>`;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+  var meta = document.querySelector('meta[name="theme-color"]');
 
-  // Barra superior sólida al bajar
-  const nav = $('#nav');
-  const onScroll = () => nav.classList.toggle('solid', scrollY > 20);
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  // Fecha real en la pantalla de bloqueo
-  try {
-    const d = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('#lockDate').textContent = d;
-  } catch (e) {}
-
-  // Aparición al hacer scroll
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in'); io.unobserve(e.target);
-    e.target.querySelectorAll('[data-count]').forEach(countUp);
-    e.target.querySelectorAll('.prog span').forEach(s => s.style.width = s.dataset.w);
-  }), { threshold: .15, rootMargin: '0px 0px -40px' });
-  $$('[data-reveal]').forEach(el => io.observe(el));
-
-  const money = v => 'S/ ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  function countUp(el) {
-    const to = +el.dataset.count, t0 = performance.now(), dur = reduce ? 0 : 1400;
-    const tick = t => { const k = dur ? Math.min(1, (t - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); el.textContent = money(to * e); if (k < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+  /* ---------- tema claro / oscuro ---------- */
+  var btn = $('themeBtn');
+  function paintThemeBtn() {
+    var dark = root.dataset.theme === 'dark';
+    btn.innerHTML = '<i class="ph-fill ' + (dark ? 'ph-sun' : 'ph-moon') + '"></i>';
+    btn.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+    meta.setAttribute('content', dark ? '#241812' : '#F4D9C6');
   }
-
-  // Avisos 2 en 1 en la pantalla de bloqueo (textos con el formato real de la app)
-  const NOTIFS = [
-    { t: 'Gasto clasificado', b: 'Uber · S/ 18.50 — Transporte' },
-    { t: 'Yape registrado · sin clasificar', b: 'Carla Ríos · S/ 25.00 — ¿Qué fue? Elige una vez y lo recordamos.' },
-    { t: 'Gasto clasificado', b: 'Wong · S/ 142.30 — Supermercado', rule: true },
-    { t: 'No llegó un cobro recurrente', b: 'No vimos el cobro de Luz del Sur (S/ 128.00). Asócialo u omítelo.' },
-    { t: 'Plin clasificado', b: 'Jorge Salas · S/ 40.00 — Comida', rule: true },
-    { t: 'Así cerró tu día', b: 'Gastaste S/ 63.40 en 3 gastos. Te sobraron S/ 21.60 de hoy.' },
-    { t: '1 gasto por clasificar', b: 'Hoy: 6 de 7 listos. Clasifica el que falta.' },
-  ];
-  const stack = $('#stack');
-  const make = (n, when) => {
-    const el = document.createElement('div');
-    el.className = 'notif';
-    el.innerHTML = `<img src="assets/icon-192.png" alt=""><div class="b"><div class="top"><span>AlTanto</span><span>${when}</span></div><div class="tt">${n.t}</div><div class="bd">${n.b}${n.rule ? '<span class="tag">tu regla</span>' : ''}</div></div>`;
-    return el;
-  };
-  // Pila anclada abajo, como en iOS: el nuevo entra arriba y los demás se reacomodan
-  // con FLIP (se mide antes y después y se anima la diferencia), sin saltos.
-  const MAX = 3, EASE = 'cubic-bezier(.22,1,.36,1)';
-  const look = k => ({ transform: `scale(${1 - k * .035})`, opacity: String(Math.max(0, 1 - k * .14)) });
-  let ni = 0;
-  const push = (instant) => {
-    const n = NOTIFS[ni % NOTIFS.length]; ni++;
-    const old = [...stack.children].filter(c => !c.dataset.leaving);
-    const before = new Map(old.map(c => [c, c.getBoundingClientRect().top]));
-    old.forEach((c, k) => c.querySelector('.top span:last-child').textContent = (k + 1) * 3 + ' min');
-
-    // El más antiguo sale de la pila sin ocupar espacio: queda fijo donde estaba y se desvanece
-    if (old.length >= MAX) {
-      const last = old.pop();
-      last.dataset.leaving = 1;
-      Object.assign(last.style, { position: 'absolute', left: 0, right: 0, top: last.offsetTop + 'px', zIndex: -1 });
-      last.animate([{ opacity: last.style.opacity || 1, transform: last.style.transform }, { opacity: 0, transform: 'translateY(10px) scale(.86)' }], { duration: instant ? 0 : 260, easing: 'ease-out', fill: 'forwards' })
-        .onfinish = () => last.remove();
-    }
-
-    const el = make(n, 'ahora');
-    stack.insertBefore(el, stack.firstChild);
-    const live = [el, ...old];
-    live.forEach((c, k) => Object.assign(c.style, look(k)));
-    if (instant || reduce) return;
-
-    old.forEach((c, k) => {
-      const dy = before.get(c) - c.getBoundingClientRect().top;
-      const from = look(k), to = look(k + 1);
-      c.animate([{ transform: `translateY(${dy}px) ${from.transform}`, opacity: from.opacity }, { transform: to.transform, opacity: to.opacity }], { duration: 650, easing: EASE });
-    });
-    el.animate([{ transform: 'translateY(-18px) scale(.92)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 650, easing: EASE });
-  };
-  push(true); push(true); push(true);
-  if (!reduce) setInterval(() => { if (!document.hidden) push(); }, 2800);
-
-  // Inclinación del celular con el mouse
-  const phone = $('#phone'), stage = $('#stage');
-  if (!reduce && matchMedia('(pointer:fine)').matches) {
-    stage.addEventListener('mousemove', e => { const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; phone.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`; });
-    stage.addEventListener('mouseleave', () => phone.style.transform = '');
+  function setTheme(next) {
+    root.dataset.theme = next;
+    try { localStorage.setItem('altanto-theme', next); } catch (e) {}
+    paintThemeBtn();
   }
+  paintThemeBtn();
+  btn.addEventListener('click', function () {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduce) { setTheme(next); return; }
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var vt = document.startViewTransition(function () { setTheme(next); });
+    vt.ready.then(function () {
+      root.animate(
+        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 900, easing: 'cubic-bezier(.32,.72,0,1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(function () {});
+  });
 
-  // Marquesina de bancos
-  const BANKS = [['bcp.jpg', 'BCP'], ['bbva.png', 'BBVA'], ['interbank.png', 'Interbank'], ['scotiabank.png', 'Scotiabank'], ['pichincha.jpg', 'Pichincha', 1], ['falabella.png', 'Falabella'], ['efectiva.png', 'Efectiva'], ['compartamos.png', 'Compartamos'], ['yape.png', 'Yape'], ['plin.png', 'Plin'], ['apple.svg', 'Apple', 1], ['gmail.png', 'Gmail', 1], ['outlook.png', 'Outlook', 1]];
-  const chip = ([src, name, pad]) => `<div class="chip"><img src="assets/${src}" alt="" class="${pad ? 'pad' : ''}">${name}</div>`;
-  const half = Math.ceil(BANKS.length / 2), rowB = [...BANKS.slice(half), ...BANKS.slice(0, half)];
-  $('#mq').innerHTML = [BANKS, rowB].map((l, r) => `<div class="mq-row${r ? ' rev' : ''}">${[...l, ...l].map(chip).join('')}</div>`).join('');
-
-  // Demo de Tino
-  const CATS = [
-    { n: 'Supermercado', c: '#40C8E0', i: 'shopping-cart', sug: true },
-    { n: 'Comida', c: '#FF9F0A', i: 'utensils' },
-    { n: 'Transporte', c: '#30D158', i: 'car' },
-    { n: 'Salud', c: '#FF453A', i: 'briefcase-medical' },
-    { n: 'Entretenimiento', c: '#BF5AF2', i: 'tv' },
+  /* ---------- pila de notificaciones ---------- */
+  var notifs = [
+    ['S/ 142.30 en Wong', 'Supermercado · lo clasificó Tino', -0.3],
+    ['S/ 18.90 en Uber', 'Transporte · BCP', -3.5],
+    ['María te pagó S/ 60.00', 'Yape · deuda saldada', -6.7],
+    ['S/ 12.50 en Starbucks', 'Café · BBVA', -9.9],
+    ['Cerraste el día con S/ 12 de margen', 'Metas · 15 días en verde', -13.1]
   ];
-  const catsEl = $('#cats'), assign = $('#assign'), toast = $('#toast');
-  let picked = 'Supermercado';
-  catsEl.innerHTML = CATS.map(c => `<button type="button" class="cat${c.sug ? ' sug' : ''}" aria-pressed="${c.sug}" data-n="${c.n}"><i style="background:${c.c}33;color:${c.c}">${icon(c.i)}</i>${c.n}<span class="bolt">${icon('zap')}Tino</span></button>`).join('');
-  catsEl.addEventListener('click', e => {
-    const b = e.target.closest('.cat'); if (!b) return;
-    picked = b.dataset.n;
-    $$('.cat').forEach(x => x.setAttribute('aria-pressed', x === b));
-    assign.textContent = 'Asignar a ' + picked;
-  });
-  $$('#sheet .sw').forEach(s => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
-  let toastT;
-  assign.addEventListener('click', () => {
-    const [rule, past] = $$('#sheet .sw').map(s => s.getAttribute('aria-checked') === 'true');
-    let msg = 'Wong quedó en ' + picked;
-    if (rule && past) msg = 'Regla creada · 4 gastos en ' + picked;
-    else if (rule) msg = 'Regla creada: Wong → ' + picked;
-    else if (past) msg = '4 gastos de Wong en ' + picked;
-    $('#toastTxt').textContent = msg;
-    toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 3800);
-  });
-  $('#undo').addEventListener('click', () => { toast.classList.remove('show'); $$('#sheet .sw').forEach(s => s.setAttribute('aria-checked', 'false')); });
+  $('stack').innerHTML = notifs.map(function (n) {
+    return '<div class="notif" style="animation-delay:' + n[2] + 's"><div><img src="assets/penguin.png" alt="">' +
+      '<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:15px;font-weight:600">AlTanto' +
+      '<span style="font-weight:400;font-size:13px;color:var(--faint)">ahora</span></div>' +
+      '<div style="font-size:14.5px">' + n[0] + '</div><div style="font-size:13.5px;color:var(--muted)">' + n[1] + '</div></div></div></div>';
+  }).join('');
 
-  // Demo de Metas y Asistente de decisión
-  const askSlider = $('#askSlider'), taxiSw = $('#taxiSw'), askAmtLabel = $('#askAmtLabel'), askVerdict = $('#askVerdict');
-  const updateDecision = () => {
-    const budgetToday = 85;
-    const spend = +askSlider.value;
-    const taxi = taxiSw.getAttribute('aria-checked') === 'true' ? 20 : 0;
-    const total = spend + taxi;
-    askAmtLabel.textContent = 'S/ ' + spend;
-    if (total <= budgetToday) {
-      const left = budgetToday - total;
-      askVerdict.innerHTML = `<strong>Sí alcanza hoy.</strong> Con ${taxi ? 'consumo + taxi (<span class="am">S/ ' + total + '</span>)' : '<span class="am">S/ ' + total + '</span>'}, te quedan <span class="sv">S/ ${left.toFixed(2)}</span> libres para hoy sin tocar tu margen de mañana.`;
-    } else {
-      const over = total - budgetToday;
-      const tomorrow = Math.max(0, 85 - over / 5);
-      askVerdict.innerHTML = `<strong class="warn">Te pasas por S/ ${over.toFixed(2)} hoy.</strong> Con <span class="am">S/ ${total}</span>${taxi ? ' (incluyendo taxi)' : ''}, tu límite diario baja a <span class="am">S/ ${tomorrow.toFixed(2)}</span> en los próximos días.`;
-    }
-  };
-  askSlider.addEventListener('input', updateDecision);
-  taxiSw.addEventListener('click', () => {
-    taxiSw.setAttribute('aria-checked', taxiSw.getAttribute('aria-checked') !== 'true');
-    updateDecision();
-  });
-  updateDecision();
+  /* ---------- marquesina de bancos ---------- */
+  var banks = [['BCP','bcp.jpg'],['BBVA','bbva.png'],['Interbank','interbank.png'],['Scotiabank','scotiabank.png'],['Pichincha','pichincha.jpg'],['Falabella','falabella.png'],['Efectiva','efectiva.png'],['Compartamos','compartamos.png'],['Yape','yape.png'],['Plin','plin.png']];
+  var bankHtml = banks.map(function (b) { return '<span><img src="assets/' + b[1] + '" alt="">' + b[0] + '</span>'; }).join('');
+  $('mq').innerHTML = bankHtml + bankHtml.replace(/<span>/g, '<span aria-hidden="true">');
 
-  // Funciones con su guía (los mismos 7 flujos que Configuración › Funciones de AlTanto)
-  const FEATS = [
-    { id: 'split', title: 'Dividir un pago', sub: 'Un pago, varias categorías', grp: 'Ordena tus gastos', i: 'chart-pie', c: '#40C8E0', hook: 'Un pago, varias categorías',
-      pitch: 'Ese Yape de S/ 150 fue mercado y almuerzo. Divídelo y cada parte cuenta en su propia categoría y su límite.',
-      steps: [['Abre el pago', 'En Movimientos, toca el pago que quieres dividir.'], ['Toca «Dividir por categoría»', 'Está al final del detalle, debajo de Categoría, Etiquetas y Repetir.'], ['Reparte el monto', 'Al cambiar una parte, la siguiente se ajusta sola para que siempre cuadre con el pago. Elige cada categoría y toca «Dividir en 2 gastos».'], ['El pago se cuenta por partes', 'Cada parte suma en su categoría. Puedes editar o deshacer la división desde el mismo detalle.']] },
-    { id: 'rules', title: 'Reglas por comercio', sub: 'Clasifica una vez, se aplica siempre', grp: 'Ordena tus gastos', i: 'sparkles', c: '#5E5CE6', hook: 'Clasifica una vez. AlTanto hace el resto.',
-      pitch: 'Al clasificar Wong como Supermercado, lo que llegue de Wong entra ya clasificado. Y si quieres, también lo anterior.',
-      steps: [['Abre lo que está sin categoría', 'En Movimientos, los gastos sin categoría se agrupan por comercio.'], ['Elige su categoría', 'La sugerida llega marcada con el rayo: si es la correcta, ya está elegida.'], ['Activa «Los que lleguen»', '«Los anteriores» clasifica también lo pendiente. Si te equivocas, aparece «Deshacer».'], ['Revisa tus reglas', 'En Configuración › Presupuesto y categorías ves cuántas tienes y cuánto clasifican.']] },
-    { id: 'transfers', title: 'Traslados entre tus cuentas', sub: 'Lo que te pasas a ti no es gasto', grp: 'Ordena tus gastos', i: 'arrows-left-right', c: '#2EE6A6', hook: 'Lo que te pasas a ti no es gasto',
-      pitch: 'Un Plin a tu propio número o una transferencia a tu otro banco llegan como gasto. Marca esa cuenta como tuya y deja de contar dos veces la misma plata.',
-      steps: [['Abre el envío', 'En Movimientos, toca el Yape, Plin o transferencia que le hiciste a tu otra cuenta.'], ['Toca «Sí, es mía»', 'Debajo del monto, AlTanto pregunta si esa cuenta es tuya. Este envío y los que vengan cuentan como traslado.'], ['O márcalas todas a la vez', 'En Configuración › Cuentas propias ves cada cuenta a la que enviaste plata y activas las tuyas.']] },
-    { id: 'owed', title: 'Marcar por cobrar', sub: 'Lleva la cuenta de lo que te deben', grp: 'Entre amigos', i: 'hand-coins', c: '#30D158', hook: 'Pagaste tú. Que te devuelvan.',
-      pitch: 'Reparte el gasto entre quienes estaban y AlTanto lleva la cuenta de cada uno, les avisa y te ayuda a recordarles.',
-      steps: [['Abre el gasto que pagaste', 'La cena, el taxi, las entradas: cualquier gasto donde pusiste por otros.'], ['Toca «Repartir con amigos»', 'Al final del detalle, junto a «Dividir por categoría». Si aún no sabes cuánto pone cada uno, toca «Después».'], ['Elige con quién y cuánto', 'Se reparte en partes iguales, contándote a ti. Con «Avisarles ahora» les llega una notificación, o un WhatsApp.'], ['Sigue el cobro', '«Recordar» les vuelve a avisar, y todo queda también en Amigos › Deudas.']] },
-    { id: 'voice', title: 'Dictar con el «+»', sub: 'Mantén presionado y habla', grp: 'Registra más rápido', i: 'mic', c: '#2E5BFF', hook: '¿Pagaste en efectivo? Solo dilo.',
-      pitch: 'Mantén presionado el «+» y di «Almuerzo de hoy, 25 soles». Monto, nota y categoría quedan listos para guardar.',
-      steps: [['Mantén presionado el «+»', 'Va directo al dictado. Si solo lo tocas, eliges entre Dictar y Escribir.'], ['Di qué compraste y cuánto costó', 'Puedes dictar varios gastos seguidos. Si falta el monto, AlTanto te lo pregunta.'], ['Revisa y guarda', 'Toca una tarjeta para corregirla. Guarda y por unos segundos tendrás «Deshacer».']] },
-    { id: 'widgets', title: 'Widgets', sub: 'Tu mes en la pantalla de inicio', grp: 'Fuera de la app', i: 'chart-column', c: '#FF9F0A', hook: 'Tu mes, sin abrir la app',
-      pitch: 'Ritmo del mes, lo que llevas hoy o un botón para anotar un gasto, en tu pantalla de inicio o de bloqueo.',
-      steps: [['Edita tu pantalla de inicio', 'Mantén presionado un espacio vacío, toca «Editar» › «Añadir widget» y busca AlTanto.'], ['Elige el que te sirve', 'Hay seis. Ritmo del mes y Límite de categoría también van en la pantalla bloqueada.'], ['Úsalo sin abrir la app', 'En «Anota en un toque», tus gastos rápidos se registran con un toque.']] },
-    { id: 'eye', title: 'Ocultar montos', sub: 'Enseña la app sin enseñar cifras', grp: 'Privacidad', i: 'eye', c: '#8E8E9A', hook: 'Enseña tu pantalla, no tus cifras',
-      pitch: 'Toca el ojo del Resumen y los montos pasan a S/ •••. Las fechas y porcentajes se siguen viendo.',
-      steps: [['Toca el ojo del Resumen', 'Está junto al monto del mes. Funciona en cualquier momento.'], ['Las cifras se tapan', 'Solo cambian los montos: fechas, conteos y porcentajes se siguen viendo.'], ['Que empiece tapado', 'En Configuración › Bloqueo, activa «Ocultar montos al abrir».']] },
-  ];
-  const flist = $('#flist'), fpanel = $('#fpanel');
-  flist.innerHTML = FEATS.map((f, k) => `<button type="button" class="fbtn" role="tab" id="tab-${f.id}" aria-selected="${!k}" tabindex="${k ? -1 : 0}" data-k="${k}"><span class="fi" style="background:${f.c}">${icon(f.i)}</span><span><span class="ft">${f.title}</span><br><span class="fs">${f.sub}</span></span><span class="grp">${f.grp}</span></button>`).join('');
-  fpanel.setAttribute('tabindex', '0');
-  const showFeat = k => {
-    const f = FEATS[k];
-    $$('.fbtn').forEach(b => {
-      const active = +b.dataset.k === k;
-      b.setAttribute('aria-selected', active);
-      b.tabIndex = active ? 0 : -1;
-    });
-    fpanel.setAttribute('aria-labelledby', 'tab-' + f.id);
-    fpanel.innerHTML = `<div class="glow" style="background:${f.c}"></div><div class="fade-swap"><span class="mono" style="color:${f.c === '#8E8E9A' ? 'var(--sky)' : f.c}">${f.grp}</span><h3>${f.hook}</h3><p class="pitch">${f.pitch}</p><ol class="fsteps">${f.steps.map(([t, d], i) => `<li><span class="k" style="color:${f.c}">${i + 1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol></div>`;
-  };
-  let fk = 0, fAuto = null;
-  flist.addEventListener('click', e => { const b = e.target.closest('.fbtn'); if (!b) return; fk = +b.dataset.k; showFeat(fk); clearInterval(fAuto); });
-  flist.addEventListener('keydown', e => {
-    const map = { ArrowDown: (fk + 1) % FEATS.length, ArrowUp: (fk + FEATS.length - 1) % FEATS.length, Home: 0, End: FEATS.length - 1 };
-    if (!(e.key in map)) return; e.preventDefault();
-    fk = map[e.key]; showFeat(fk); $$('.fbtn')[fk].focus(); clearInterval(fAuto);
-  });
-  showFeat(0);
-  if (!reduce && matchMedia('(min-width: 901px)').matches) {
-    const fio = new IntersectionObserver(([e]) => { clearInterval(fAuto); if (e.isIntersecting) fAuto = setInterval(() => { fk = (fk + 1) % FEATS.length; showFeat(fk); }, 6500); }, { threshold: .4 });
-    fio.observe(fpanel);
-    fpanel.addEventListener('mouseenter', () => clearInterval(fAuto));
+  /* ---------- demo de Tino ---------- */
+  var state = { cat: 'Supermercado', rule: true, prev: false, assigned: false };
+  var defs = [['Supermercado','ph-shopping-cart','#2F5D50'],['Comida','ph-fork-knife','#D6451B'],['Hogar','ph-house','#2E5AC8'],['Salud','ph-first-aid','#D23C77']];
+  var cats = $('cats'), ruleOpt = $('ruleOpt'), prevOpt = $('prevOpt'), assign = $('assign'), toast = $('toast'), undo = $('undo');
+  cats.innerHTML = defs.map(function (d) {
+    return '<button class="cat" type="button" data-cat="' + d[0] + '"><span class="dot" style="background:' + d[2] + '"><i class="ph-fill ' + d[1] + '"></i></span>' + d[0] + '</button>';
+  }).join('');
+
+  function render() {
+    cats.querySelectorAll('.cat').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cat === state.cat); });
+    ruleOpt.setAttribute('aria-checked', state.rule);
+    prevOpt.setAttribute('aria-checked', state.prev);
+    assign.textContent = 'Asignar a ' + state.cat;
+    var t = 'Wong quedó en ' + state.cat;
+    if (state.prev) t += ' con 3 pendientes';
+    if (state.rule) t += ' · regla creada';
+    $('toastTxt').textContent = t;
+    toast.classList.toggle('on', state.assigned);
+    undo.tabIndex = state.assigned ? 0 : -1;
   }
+  function set(patch) { for (var k in patch) state[k] = patch[k]; render(); }
 
-  // Recordar a los amigos
-  $('#remind').addEventListener('click', e => {
-    const b = e.currentTarget; b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping');
-    b.querySelector('span:last-child').textContent = 'Recordado a Diego y Lucía';
-    setTimeout(() => b.querySelector('span:last-child').textContent = 'Recordar', 2600);
+  cats.addEventListener('click', function (e) {
+    var b = e.target.closest('.cat'); if (b) set({ cat: b.dataset.cat, assigned: false });
   });
-
-  // Ojo de montos ocultos
-  const md = $('#maskDemo');
-  const toggleMask = () => md.textContent = md.textContent.includes('•') ? 'S/ 2,612.00' : 'S/ •••';
-  md.addEventListener('click', toggleMask);
-  md.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMask(); } });
-  if (!reduce) setInterval(() => { if (!document.hidden && !md.matches(':hover')) toggleMask(); }, 2400);
+  ruleOpt.addEventListener('click', function () { set({ rule: !state.rule, assigned: false }); });
+  prevOpt.addEventListener('click', function () { set({ prev: !state.prev, assigned: false }); });
+  assign.addEventListener('click', function () { set({ assigned: true }); undo.focus({ preventScroll: true }); });
+  undo.addEventListener('click', function () { set({ assigned: false }); assign.focus({ preventScroll: true }); });
+  render();
 })();
 </script>
 </body>
