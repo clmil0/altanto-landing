@@ -29,9 +29,14 @@ Sin WebGL se muestra a Tito y el teléfono en 2D, y con «Reducir movimiento» n
 Tito se modela por código con las medidas de su lámina oficial:
 
 ```bash
-blender -b -P tools/blender/build_models.py -- /tmp/altanto.glb /tmp/renders
+blender -b -P tools/blender/build_models.py -- /tmp/altanto.glb
 npx @gltf-transform/cli optimize /tmp/altanto.glb assets/3d/altanto.glb --compress quantize --texture-compress webp \
   --join false --flatten false --instance false --palette false --simplify false
 ```
+
+Los colores y las poses de Tito no están en el modelo: se ajustan en `assets/scene.js` (`paint`, `MOODS` y `WINGS`),
+con los mismos tonos que la app. El movimiento (`SPRINGS` y `SWAY`) sale de `TitoAnimator.swift`. `assets/tito.webp` y `assets/og.jpg` son capturas de esa escena; si cambia Tito, hay que
+rehacerlas. Con `?debug` en la dirección, la escena queda en `window.__scene`, y `noShadow: true` en la pose de Tito
+quita la sombra para recortarlo.
 
 `assets/vendor/three.js` es three.js 0.188 recortado con esbuild a lo que usa `scene.js`.

@@ -1,6 +1,6 @@
 """Modela a Tito, el iPhone y los objetos de la landing, y los exporta a GLB.
 
-Uso:  blender -b -P tools/blender/build_models.py -- assets/3d/altanto.glb [carpeta_renders]
+Uso:  blender -b -P tools/blender/build_models.py -- assets/3d/altanto.glb
 
 Las medidas de Tito salen de la pose frontal de su lámina oficial
 (AlTantoMascot/Tools/tito_poses.py, pose «angry»): 100 px de lámina = 1 unidad,
@@ -12,13 +12,17 @@ from mathutils import Vector, Matrix
 
 args = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.abspath(args[0])
-RENDERS = os.path.abspath(args[1]) if len(args) > 1 else None
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FONT = os.path.join(ROOT, 'tools/blender/Outfit-Bold.ttf')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-DEPTH = 0.92                     # el cuerpo es un poco más plano de frente a espalda
+
+
+def depth(z):
+    """El cuerpo es un poco más plano de frente a espalda; la cabeza es redonda, para que no se afine de tres cuartos."""
+    t = min(max((z - 1.5) / 1.1, 0), 1)
+    return .92 + .08 * t * t * (3 - 2 * t)
 
 
 # ---------- utilidades ----------
@@ -125,7 +129,8 @@ def tube(name, pts, radius, material, parent=None, loc=(0, 0, 0)):
 
 
 # ---------- Tito ----------
-PROFILE = [(0, 3.26), (.34, 3.22), (.58, 3.12), (.80, 2.98), (.99, 2.79), (1.145, 2.52), (1.262, 2.25), (1.315, 1.98),
+# de la cabeza para arriba, el ancho es el de las poses de tres cuartos («love» y «wave»), más redondas que «angry»
+PROFILE = [(0, 3.265), (.30, 3.238), (.55, 3.17), (.77, 3.065), (.955, 2.92), (1.10, 2.735), (1.215, 2.51), (1.29, 2.24), (1.318, 1.98),
            (1.305, 1.76), (1.235, 1.55), (1.16, 1.36), (1.14, 1.15), (1.16, .92), (1.15, .68), (1.06, .44), (.87, .24),
            (.55, .1), (0, .05)]
 PROF = catmull(PROFILE, 4)
@@ -143,7 +148,7 @@ def surface(x, z, lift=0.0):
     """Punto y rotación sobre la cara frontal del cuerpo."""
     def y(xx, zz):
         r = radius_at(zz)
-        return -math.sqrt(max(r * r - xx * xx, 1e-4)) * DEPTH
+        return -math.sqrt(max(r * r - xx * xx, 1e-4)) * depth(zz)
     e = .02
     p = Vector((x, y(x, z), z))
     dx = Vector((2 * e, y(x + e, z) - y(x - e, z), 0))
@@ -185,15 +190,15 @@ def paint(size=1024):
             mask[j, (xs >= a) & (xs <= b)] = 1
     X, Z = np.meshgrid(xs, zs)
     t = np.clip(Z / 3.3, 0, 1)[..., None]
-    top, bot = np.array([0x0A, 0x3A, 0xBC]), np.array([0x06, 0x22, 0x92])
+    top, bot = np.array([0x0C, 0x41, 0xC0]), np.array([0x08, 0x28, 0x9E])
     blue = bot + (top - bot) * t
     a = math.radians(40)                               # brillo de la cabeza
     dx, dz = X + .80, Z - 2.72
     u, v = dx * math.cos(a) + dz * math.sin(a), -dx * math.sin(a) + dz * math.cos(a)
     shine = np.clip((1 - np.sqrt((u / .24) ** 2 + (v / .085) ** 2)) * 14, 0, 1)[..., None]
-    blue = blue + (np.array([0x2F, 0x70, 0xFF]) - blue) * shine
+    blue = blue + (np.array([0x27, 0x6A, 0xFE]) - blue) * shine
     k = np.clip((1.05 - Z) / 1.0, 0, 1)[..., None]
-    white = np.array([255, 255, 255]) + (np.array([0xD3, 0xDA, 0xFA]) - 255) * k
+    white = np.array([255, 255, 255]) + (np.array([0xD9, 0xDE, 0xFA]) - 255) * k
     m = mask[..., None]
     rgb = (blue * (1 - m) + white * m) / 255
     rgb = rgb.reshape(size, S, size, S, 3).mean((1, 3))
@@ -206,17 +211,133 @@ def paint(size=1024):
     return img
 
 
+def join(objs, name):
+    bm = bmesh.new()
+    for o in objs:
+        me = o.data.copy()
+        me.transform(o.matrix_basis)
+        bm.from_mesh(me)
+        bpy.data.objects.remove(o)
+    return bm
+
+
+# contorno del mechón en la lámina (pose «love»), en px de su celda; la coronilla cae en (207, 54.4)
+TUFT = """145 88 139.5 84.5 135.6 80.5 132.3 75.2 130.9 69 132.6 63 135.6 57.3 139 52.2 143.1 47.8 148.2 44.6 153.9 43.3 159.3 46.3
+161.5 51.9 162 54 162.5 52 163.8 45.9 165.3 39.9 167.4 34.3 170.4 28.8 174 23.8 178.5 19.7 183.9 16.2 189.2 14.2 195.1 15 200.5 18.6
+203.1 24.5 203.7 27.8 204.1 29.8 205.5 28.6 210 24.7 214.9 21.5 221 19.2 227.1 18.2 233.2 19.3 238.5 22.3 241.1 27.6 241.2 34
+239.1 39.6 237.1 43.3 236.2 44.9 238 44.4 244 42.8 250 42 256.3 42.8 262.4 44.8 267.7 48.4 271.7 53.3 270.6 59.5 267.3 64.2 264.3 69
+260.4 73.9 256 77.4 250.9 79.7 245 81.1 239.2 81.9 232.9 82.4 226.3 82.8 215.1 83.2 203.1 83.8 190.6 85.2 179.4 87 168.4 88.7 156.2 89.7"""
+
+
+def inflated(name, poly, material, parent, step=.022, flat=.85):
+    """Infla un contorno: esferas en su eje medio, tan anchas como quepan. De frente, la silueta es la del dibujo."""
+    A = np.array(poly)
+    B = np.roll(A, -1, 0)
+    xs, zs = (np.arange(A[:, k].min(), A[:, k].max(), step) for k in (0, 1))
+    D = np.zeros((len(xs), len(zs)))
+    for i, x in enumerate(xs):
+        for j, z in enumerate(zs):
+            hit = (A[:, 1] > z) != (B[:, 1] > z)
+            if (x < A[hit, 0] + (z - A[hit, 1]) / (B[hit, 1] - A[hit, 1]) * (B[hit, 0] - A[hit, 0])).sum() % 2:
+                e, q = B - A, np.array([x, z]) - A
+                t = np.clip((q * e).sum(1) / (e * e).sum(1), 0, 1)
+                D[i, j] = np.hypot(*(q - e * t[:, None]).T).min()
+    balls = []
+    for i in range(1, len(xs) - 1):
+        for j in range(1, len(zs) - 1):
+            d = D[i, j]
+            inner = max((D[i + a, j + b] - d) / math.hypot(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b)
+            if d > .03 and inner < step * .8:
+                balls.append(ball('tmp', (d, d * flat, d), material, None, (xs[i], 0, zs[j]), seg=(24, 14)))
+    o = from_bm(name, join(balls, name), material, parent)
+    for kind, opts in (('REMESH', dict(mode='VOXEL', voxel_size=.018)), ('SMOOTH', dict(factor=.5, iterations=6)), ('DECIMATE', dict(ratio=.12))):
+        m = o.modifiers.new(kind, kind)
+        for k, v in opts.items():
+            setattr(m, k, v)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = me
+    for f in me.polygons:
+        f.use_smooth = True
+    return o
+
+
+def gem(name, radii, top, material, parent, loc=(0, 0, 0), p=1.45):
+    """Octaedro de cantos suaves: de frente es el rombo del pico. top: mitad de arriba, de abajo o (None) entero."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1)
+    for v in bm.verts:
+        d = v.co.normalized()
+        r = sum(abs(c) ** p for c in d) ** (-1 / p)
+        z = d.z * r
+        if top is not None and (z > 0) != top:
+            z = 0
+        v.co = Vector((d.x * r * radii[0], d.y * r * radii[1], z * radii[2]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    return from_bm(name, bm, material, parent, loc)
+
+
+WING = 1.30                      # largo de la aleta
+JOINTS = (0, .36, .68, 1)
+
+
+def wing(side, loc, material, parent):
+    """Cuelga hacia abajo con la cara ancha al frente. Los huesos Hueso{side}0-2 van del hombro a la punta."""
+    bm = bmesh.new()
+    rings, n, seg = [], 30, 28
+    for i in range(1, n):
+        s = .5 - .5 * math.cos(math.pi * i / n)
+        oval = max(1 - abs(2 * s - 1) ** 2.5, 0) ** .5
+        a, b = (.315 + .06 * math.sin(math.pi * min(s * 1.05, 1))) * oval, .165 * oval
+        rings.append([bm.verts.new((a * math.cos(t), b * math.sin(t), .16 - s * (WING + .28))) for t in (2 * math.pi * j / seg for j in range(seg))])
+    for r0, r1 in zip(rings, rings[1:]):
+        for j in range(seg):
+            bm.faces.new((r0[j], r0[(j + 1) % seg], r1[(j + 1) % seg], r1[j]))
+    for ring, z in ((rings[0], .16), (rings[-1], -.12 - WING)):
+        c = bm.verts.new((0, 0, z))
+        for j in range(seg):
+            bm.faces.new((c, ring[j], ring[(j + 1) % seg]))
+    o = from_bm(f'TitoAletaMalla{side}', bm, material)
+
+    arm = bpy.data.armatures.new(f'TitoAleta{side}')
+    rig = bpy.data.objects.new(f'TitoAleta{side}', arm)
+    scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    last = None
+    for i in range(3):
+        e = arm.edit_bones.new(f'Hueso{side}{i}')
+        e.head, e.tail = (0, 0, -JOINTS[i] * WING), (0, 0, -JOINTS[i + 1] * WING)
+        e.parent, e.use_connect = last, False
+        last = e
+    bpy.ops.object.mode_set(mode='OBJECT')
+    rig.parent, rig.location = parent, loc
+    o.parent = rig
+    step = lambda x, c: min(max((x - c) / .30 + .5, 0), 1)
+    soft = lambda x: x * x * (3 - 2 * x)
+    groups = [o.vertex_groups.new(name=f'Hueso{side}{i}') for i in range(3)]
+    for v in o.data.vertices:
+        s = -v.co.z / WING
+        k1, k2 = soft(step(s, JOINTS[1])), soft(step(s, JOINTS[2]))
+        for g, w in zip(groups, (1 - k1, k1 * (1 - k2), k1 * k2)):
+            if w > 1e-3:
+                g.add([v.index], w, 'REPLACE')
+    m = o.modifiers.new('Huesos', 'ARMATURE')
+    m.object = rig
+    return rig
+
+
 def build_tito():
     skin = mat('TitoPiel', 'FFFFFF', .42, image=paint())
-    blue = mat('TitoAzul', '0A38B6', .42)
-    wingm = mat('TitoAleta', '082FA2', .42)
-    ink = mat('TitoOjo', '061456', .12)
+    blue = mat('TitoAzul', '0C41C0', .42)
+    wingm = mat('TitoAleta', '0A35AF', .42)
+    ink = mat('TitoOjo', '021351', .12)
     white = mat('TitoBlanco', 'FFFFFF', .3)
     glint = mat('TitoReflejo', '205AE6', .3)
     pink = mat('TitoMejilla', 'FAA9BF', .6)
     orange = mat('TitoPico', 'FDB417', .38)
-    foot = mat('TitoPata', 'FFAE12', .42)
-    red = mat('TitoBoca', '8E1D0B', .6)
+    foot = mat('TitoPata', 'FFB61A', .42)
+    red = mat('TitoBoca', '9D250E', .6)
     tongue = mat('TitoLengua', 'FE787C', .45)
 
     root = empty('Tito')
@@ -227,7 +348,7 @@ def build_tito():
     seg = 72
     rings = []
     for r, z in PROF[1:-1]:
-        rings.append([bm.verts.new((r * math.sin(a), -r * math.cos(a) * DEPTH, z))
+        rings.append([bm.verts.new((r * math.sin(a), -r * math.cos(a) * depth(z), z))
                       for a in (2 * math.pi * i / seg for i in range(seg))])
     for a, b in zip(rings, rings[1:]):
         for i in range(seg):
@@ -244,40 +365,28 @@ def build_tito():
             l[uv].uv = ((x + 1.4) / 2.8 if front else .015, z / 3.4)
     from_bm('TitoTorso', bm, skin, body)
 
-    # mechón y cola
-    tuft = empty('TitoMechon', (0, 0, 3.12), body)
-    lobe = lambda x, y, z: (x * (1 - .06 * z) + .12 * z * z, y, z)
-    for i, (x, z, rx, rz, a) in enumerate([(-.25, .10, .18, .27, -30), (.0, .19, .20, .35, 6), (.27, .09, .17, .27, 46)]):
-        ball(f'TitoPluma{i}', (rx, .15, rz), blue, tuft, (x, .02, z), (0, math.radians(a), 0), lobe, (24, 14))
+    # mechón: el de la lámina, inflado
+    tuft = empty('TitoMechon', (0, 0, 3.05), body)
+    n = [float(v) for v in TUFT.split()]
+    inflated('TitoPluma', catmull([((x - 207) * .01036, 3.26 + (54.4 - y) * .01036 - 3.05) for x, y in zip(n[::2], n[1::2])], 4, True), blue, tuft)
     ball('TitoCola', (.26, .34, .17), blue, body, (0, 1.02, .42), (math.radians(28), 0, 0), seg=(24, 14))
 
-    # aletas: el origen es el hombro
-    def fin(x, y, z):
-        w = .84 + .42 * max(-z, 0) ** 1.6 - .12 * max(z, 0)
-        return (x * w, y * w, z)
+    # aletas: hoja ancha con tres huesos, para doblarse y abrazar la panza
     for s, side in ((-1, 'I'), (1, 'D')):
-        sh = empty(f'TitoAleta{side}', (s * 1.0, -.14, 1.50), body)
-        o = ball(f'TitoAletaMalla{side}', (.215, .37, .64), wingm, sh, (s * .10, 0, -.46), None, fin, (28, 18))
-        o.rotation_euler = (0, math.radians(-s * 4), 0)
+        wing(side, (s * .90, -.24, 1.26), wingm, body)
 
     # ojos, párpados y ojos felices
     for s, side in ((-1, 'I'), (1, 'D')):
         p, r = surface(s * .47, 1.95, -.012)
         eye = empty(f'TitoOjo{side}', p, body)
         eye.rotation_euler = r
-        ball(f'TitoIris{side}', (.235, .062, .275), ink, eye)
-        ball(f'TitoLuz{side}', (.092, .026, .10), white, eye, (.055, -.05, .105), seg=(20, 12))
+        ball(f'TitoIris{side}', (.262, .062, .288), ink, eye, seg=(56, 28))
+        ball(f'TitoLuz{side}', (.098, .026, .104), white, eye, (.062, -.05, .11), seg=(36, 14))
         ball(f'TitoPunto{side}', (.045, .02, .045), glint, eye, (-.095, -.048, -.135), seg=(16, 10))
 
         lid = empty(f'TitoParpado{side}', p, body)
         lid.rotation_euler = r
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=16, radius=1)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -.01], context='VERTS')
-        for v in bm.verts:
-            v.co = Vector((v.co.x * .30, v.co.y * .088, v.co.z * .34))
-        from_bm(f'TitoParpadoMalla{side}', bm, white, lid)
-        tube(f'TitoCeja{side}', [(-.27, -.055, 0), (0, -.10, .012), (.27, -.055, 0)], .026, ink, lid)
+        tube(f'TitoCeja{side}', [(-.27, -.06, .0), (0, -.10, .012), (.27, -.06, .0)], .043, ink, lid)
 
         hp, hr = surface(s * .47, 1.93, .02)
         happy = empty(f'TitoFeliz{side}', hp, body)
@@ -289,21 +398,16 @@ def build_tito():
         ck = ball(f'TitoMejilla{side}', (.165, .03, .125), pink, body, cp, seg=(24, 12))
         ck.rotation_euler = cr
 
-    # pico: la mandíbula gira desde atrás
+    # pico: rombo redondeado; la mandíbula gira desde atrás y enseña la boca
     bp, _ = surface(0, 1.66)
-    beak = empty('TitoPico', (0, bp.y + .05, 1.66), body)
-    taper = lambda x, y, z: (x * (1 - .42 * max(-y, 0) ** 1.4), y, z * (1 - .25 * max(-y, 0)))
-    def half(top):
-        def f(x, y, z):
-            x, y, z = taper(x, y, z)
-            flat = .16
-            return (x, y, z if (z > 0) == top else z * flat)
-        return f
-    ball('TitoPicoArriba', (.31, .34, .185), orange, beak, (0, 0, .0), (math.radians(6), 0, 0), half(True))
-    jaw = empty('TitoMandibula', (0, .05, -.005), beak)
-    ball('TitoPicoAbajo', (.25, .32, .17), orange, jaw, (0, -.05, 0), None, half(False))
-    ball('TitoLengua', (.16, .24, .06), tongue, jaw, (0, -.06, .03), seg=(20, 12))
-    ball('TitoBoca', (.20, .10, .12), red, beak, (0, -.02, -.07), seg=(24, 14))
+    beak = empty('TitoPico', (0, bp.y + .06, 1.64), body)
+    gem('TitoPicoArriba', (.30, .36, .215), True, orange, beak)
+    gem('TitoComisura', (.294, .356, .024), None, mat('TitoComisura', 'E08408', .5), beak)
+    jaw = empty('TitoMandibula', (0, .03, -.012), beak)
+    gem('TitoPicoAbajo', (.275, .345, .185), False, orange, jaw, (0, -.03, 0))
+    gem('TitoBoca', (.215, .275, .012), None, red, jaw, (0, -.03, .002))
+    ball('TitoLengua', (.125, .13, .035), tongue, jaw, (0, -.135, .012), seg=(20, 12))
+    ball('TitoGarganta', (.215, .10, .13), red, beak, (0, -.03, -.05), seg=(24, 14))
 
     for s, side in ((-1, 'I'), (1, 'D')):
         ft = empty(f'TitoPata{side}', (s * .58, -.36, .13), root)
@@ -433,62 +537,6 @@ def build_drop():
 tito, phone, coin, env, star, drop = build_tito(), build_phone(), build_coin(), build_envelope(), build_star(), build_drop()
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_apply=True,
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_apply=False, export_skins=True,
                           export_animations=False, export_cameras=False, export_lights=False, export_image_format='AUTO')
 print('GLB', os.path.getsize(OUT) // 1024, 'KB')
-
-# ---------- renders (póster sin WebGL e imagen para compartir) ----------
-if RENDERS:
-    os.makedirs(RENDERS, exist_ok=True)
-    N = bpy.data.objects
-    for side in 'ID':
-        for part in ('Parpado', 'Feliz'):
-            for c in N[f'Tito{part}{side}'].children:
-                c.hide_render = True
-    for r in (coin, env, star, drop, phone):
-        r.location.x += 50
-    N['TitoAletaD'].rotation_euler = (0, math.radians(-128), math.radians(-20))
-    N['TitoAletaI'].rotation_euler = (0, math.radians(22), 0)
-    N['TitoMandibula'].rotation_euler = (math.radians(36), 0, 0)
-    tito.rotation_euler = (0, 0, math.radians(8))
-    N['TitoCuerpo'].rotation_euler = (0, math.radians(-4), 0)
-
-    scene.render.engine = 'CYCLES'
-    try:
-        pr = bpy.context.preferences.addons['cycles'].preferences
-        pr.compute_device_type = 'METAL'
-        pr.get_devices()
-        for d in pr.devices:
-            d.use = True
-        scene.cycles.device = 'GPU'
-    except Exception as e:
-        print('CPU', e)
-    scene.cycles.samples = 48
-    scene.cycles.use_denoising = True
-    scene.render.film_transparent = True
-    scene.view_settings.view_transform = 'Standard'
-    w = bpy.data.worlds.new('W')
-    scene.world = w
-    w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs[0].default_value = (1, .93, .87, 1)
-    w.node_tree.nodes['Background'].inputs[1].default_value = .75
-    def area(loc, size, power, color):
-        l = bpy.data.lights.new('L', 'AREA')
-        l.size, l.energy, l.color = size, power, color
-        o = N.new('L', l)
-        scene.collection.objects.link(o)
-        o.location = loc
-        o.rotation_euler = (Vector((0, 0, 1.6)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-    area((-4, -5, 6), 4, 420, (1, .95, .9))
-    area((5, -3, 3), 3, 130, (1, .8, .65))
-    area((2, 5, 5), 3, 380, (.75, .85, 1))
-    cam = bpy.data.cameras.new('C')
-    cam.lens = 70
-    co = N.new('C', cam)
-    scene.collection.objects.link(co)
-    co.location = (0, -11, 2.2)
-    co.rotation_euler = (Vector((0.08, 0, 1.78)) - co.location).to_track_quat('-Z', 'Y').to_euler()
-    scene.camera = co
-    scene.render.resolution_x, scene.render.resolution_y = 900, 960
-    scene.render.filepath = os.path.join(RENDERS, 'tito.png')
-    bpy.ops.render.render(write_still=True)

@@ -14,16 +14,98 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/* alzar = ángulo de las aletas; boca, párpado (0 abierto · 1 caído), ceño (+ molesto · − preocupado) */
+/* Cada emoción es una pose de cuerpo entero, como en la lámina de la app.
+   l y r = aletas (ver WINGS) · mouth = boca · lid = párpado (0 abierto · 1 caído) · frown = ceño (+ molesto · − preocupado)
+   lean = inclinación en grados (+ hacia la derecha de quien mira) · nod = cabeceo (+ hacia abajo) · squash = encogido
+   kick = pata derecha en alto (0…1) · dull = ojos sin brillo */
 const MOODS = {
-  calm:      { l: .16, r: .16, mouth: .05 },
-  wave:      { l: .25, r: 2.2, mouth: .6, wave: 1, lean: .06 },
-  happy:     { l: .75, r: .75, mouth: .55 },
-  celebrate: { l: 2.35, r: 2.35, mouth: .75, smile: 1, hop: 1, flap: 1 },
-  surprised: { l: 1.1, r: 1.1, mouth: .8, stretch: .035 },
-  curious:   { l: .2, r: .95, mouth: .12, lean: -.13 },
-  worried:   { l: .35, r: 1.15, mouth: .16, lid: .35, frown: -.34, lean: .07, drop: 1 },
-  angry:     { l: .5, r: .5, mouth: .02, lid: .62, frown: .42, shake: 1 },
+  calm:      { l: 'join', r: 'join', mouth: 0 },
+  wave:      { l: 'side', r: 'high', mouth: .8, lean: -6, kick: .85 },
+  happy:     { l: 'up', r: 'up', mouth: .8, lean: -6, nod: -.03, kick: .9 },
+  celebrate: { l: 'high', r: 'high', mouth: .95, smile: 1, lean: -8, nod: -.05, kick: 1 },
+  surprised: { l: 'out', r: 'up', mouth: .95, lean: -3, nod: -.07, squash: -.03 },
+  curious:   { l: 'rest', r: 'chest', mouth: 0, lean: -5 },
+  worried:   { l: 'side', r: 'chin', mouth: 0, lean: 2, nod: .04, squash: .025, lid: .3, frown: -.34, drop: 1 },
+  angry:     { l: 'cross', r: 'under', mouth: 0, nod: .05, squash: .02, lid: .55, frown: .42, dull: 1 },
+};
+
+/* Resortes de la app (TitoAnimator): [rapidez en rad/s, amortiguación]. Lo pesado llega firme; lo blando rebota.
+   Van en sus unidades: grados y puntos de lámina (100 = 1 unidad de la escena). */
+const SPRINGS = {
+  bodyY: [24, .5], squash: [22, .4], lean: [12, .6], nod: [12, .6], tuft: [13, .34], wingL: [14, .42], wingR: [14, .42],
+  lookX: [18, .75], lookY: [18, .75], beak: [22, .5], footL: [26, .6], footR: [26, .6], kick: [15, .5], lid: [22, .75], frown: [22, .75], arms: [15, .6],
+};
+
+/* Vaivén de cada emoción, con los tiempos de la app. tau = segundos en la pose; t = reloj; q = destino de los resortes */
+const wav = (t, period, shift = 0) => Math.sin(TAU * t / period + shift);
+const phase = (t, period) => ((t / period) % 1 + 1) % 1;
+const bump = (x, a, b) => (x > a && x < b ? Math.sin(Math.PI * (x - a) / (b - a)) : 0);
+const soft = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+const SWAY = {
+  calm(q, tau, t) {
+    q.squash += .014 * wav(t, 2.6); q.lean += 1.3 * wav(t, 6.8);
+    q.wingL += 2 * wav(t, 2.6, 1); q.wingR += 2 * wav(t, 2.6, 1.6);
+  },
+  happy(q, tau, t) {
+    const p = phase(t, .95);
+    q.bodyY += 7 * Math.sin(Math.PI * p); q.squash += .03 * Math.cos(TAU * p);
+    q.wingL += 7 * wav(t, .95, .6); q.wingR += 7 * wav(t, .95, 1.2);
+    q.lean += 2.5 * wav(t, 1.9); q.footR += .4 * wav(t, .95);
+  },
+  worried(q, tau, t) {
+    q.lean += 1.8 * wav(t, 2.4); q.squash += .012 * wav(t, 1.3);
+    q.lookX += .7 * Math.tanh(3 * wav(t, 1.9)); q.wingR += 2 + 2.5 * wav(t, .5);
+  },
+  angry(q, tau, t) {                                            // golpea el piso y se infla con cada latido
+    q.footL += bump(phase(t, .46), 0, .45);
+    const puff = Math.exp(-phase(t, 1.15) * 6);
+    q.squash -= .035 * puff; q.wingL -= 3 * puff; q.wingR -= 3 * puff;
+    q.lookX += .25 * wav(t, .2) * bump(phase(t, 3.4), 0, .18);
+  },
+  surprised(q, tau, t) {
+    if (tau < .4) q.bodyY += 24 * Math.sin(Math.PI * tau / .4);
+    const fade = Math.exp(-tau * 1.3);
+    q.bodyY += Math.sin(t * 40) * 1.2 * fade;
+    q.wingL += Math.sin(t * 31) * 6 * fade + 2 * wav(t, 1.2); q.wingR += Math.cos(t * 31) * 6 * fade + 2 * wav(t, 1.2, 1);
+    q.squash += .012 * wav(t, 1.2); q.beak += .05 * wav(t, 1.2);
+  },
+  curious(q, tau, t) {                                          // se ladea, se queda, y al otro lado
+    const side = Math.tanh(2.6 * wav(tau, 5.4));
+    q.lean += 2.6 * side; q.lookX += .5 * side;
+    q.wingR += 2 + 2.5 * wav(t, .9); q.squash += .012 * wav(t, 2.4);
+  },
+  celebrate(q, tau) {                                           // se estira al subir y se aplasta al caer
+    const p = phase(tau, .7);
+    q.bodyY += 30 * bump(p, 0, .62); q.squash += -.05 * bump(p, 0, .3) + .1 * bump(p, .62, 1);
+    q.wingL += 10 * wav(tau, .7, 1); q.wingR += 10 * wav(tau, .7, 1.6);
+    q.lean += 4 * wav(tau, 1.4);
+  },
+  wave(q, tau, t) {                                             // cuatro vaivenes y un respiro con la aleta en alto
+    const beat = .6, into = tau % 4.2, on = soft(into / .25) * soft((beat * 4 + .2 - into) / .35), off = 1 - on;
+    const swing = .5 - .5 * Math.cos(TAU * into / beat);
+    q.wingR += on * (4 + 21 * swing) + off * (3 + 2 * wav(t, 2.4));
+    q.lean += on * (1.6 - 1.4 * Math.cos(TAU * into / (beat * 2))) + off * .8 * wav(t, 4.8);
+    q.bodyY += 5 * on * Math.abs(Math.sin(Math.PI * into / beat));
+    q.squash += .022 * on * Math.cos(TAU * into / beat) + .014 * off * wav(t, 2.4);
+    q.wingL += 3 * on * swing + 1.5 * wav(t, 2.4, .8); q.footR += .35 * on * swing;
+  },
+};
+
+/* Poses de las aletas, sacadas de la lámina de la app. Se dan para la derecha; la izquierda es su espejo.
+   from = hombro y hug = tres puntos (dos dobleces y la punta) sobre el cuerpo [giro desde el frente en grados, altura, separación]: la aleta lo abraza.
+   aim = hacia dónde va cada hueso [x, y, z] y «face», hacia dónde mira su cara ancha.
+   size = escala, cuando la pose la muestra más corta · turn = cuántos grados puede cerrarse y abrirse. */
+const WINGS = {
+  join:  { turn: [-2, 3.5], from: [54, 1.18, -.08], hug: [[30, 1.06, .18], [7, .90, .22], [-14, .76, .19]] },
+  cross: { turn: [-2, 3.5], from: [54, 1.12, -.02], hug: [[28, 1.12, .32], [0, 1.08, .44], [-28, 1.02, .40]] },
+  under: { turn: [-2, 3.5], from: [54, 1.12, -.06], hug: [[28, 1.12, .19], [2, 1.10, .22], [-22, 1.06, .18]] },
+  side:  { turn: [-5, 12], size: .84, from: [64, 1.20, -.05], hug: [[48, .98, .17], [34, .78, .20], [20, .62, .18]] },
+  chest: { turn: [-1, 5], from: [56, 1.10, -.06], hug: [[34, 1.14, .18], [12, 1.20, .23], [-8, 1.28, .21]] },
+  chin:  { turn: [-1, 5], size: .84, from: [54, .84, -.04], hug: [[44, 1.08, .20], [36, 1.32, .23], [27, 1.52, .26]] },
+  rest:  { turn: [-3, 8], size: .8, aim: [[.42, -.9, .1], [.2, -1, .08], [-.02, -1, .05]], face: [.55, .1, .85] },
+  out:   { turn: [-3, 18], size: .92, aim: [[.92, .02, .2], [.95, .12, .15], [.95, .26, .1]], face: [0, .1, 1] },
+  up:    { turn: [-3, 18], size: .92, aim: [[.85, .35, .12], [.72, .72, .08], [.45, .92, .04]], face: [0, 0, 1] },
+  high:  { turn: [-3, 30], size: .95, aim: [[.72, .6, .1], [.5, .86, .06], [.18, 1, .02]], face: [0, 0, 1] },
 };
 
 export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen }) {
@@ -57,14 +139,51 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   gltf.scene.traverse((o) => { parts[o.name] ??= o; });
   const N = (name) => parts[name];
 
-  for (const n of ['TitoTorso', 'TitoPluma0', 'TitoAletaMallaI']) {   // azul más profundo, menos reflejo
-    const m = N(n).material;
-    m.roughness = .56; m.envMapIntensity = .5;
+  /* Tito se pinta como en la app: color plano de la lámina, una sombra suave y el filo oscuro de sus trazos.
+     No usa las luces de la escena, que le lavaban el azul. */
+  const bodyInv = { value: new T.Matrix4() };
+  const vec = (hex) => { const n = parseInt(hex, 16), f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return new T.Vector3(f(n >> 16), f((n >> 8) & 255), f(n & 255)); };
+  const TOP = vec('0c41c0'), LOW = vec('08289e');
+  function paint(names, { rim = '020f5c', edge = 0, coat = false, shade = .3, sheen = 0 } = {}) {
+    const m = N(names[0]).material.clone();
+    m.customProgramCacheKey = () => `tito${coat}`;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { bodyInv, uTop: { value: TOP }, uLow: { value: LOW }, uRim: { value: vec(rim) }, uK: { value: new T.Vector3(edge, shade, sheen) } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 bodyInv; varying float vTall;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvTall = (bodyInv * modelMatrix * vec4(transformed, 1.)).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTop, uLow, uRim, uK; varying float vTall;')
+        .replace('#include <opaque_fragment>', `
+          vec3 ink = ${coat ? 'mix(uLow, uTop, clamp(vTall / 3.3, 0., 1.))' : 'diffuseColor.rgb'};
+          vec3 nV = normalize(normal), eV = normalize(vViewPosition);
+          float lit = dot(nV, normalize(vec3(-.42, .72, .62)));
+          vec3 dim = mix(vec3(.46, .5, .74), vec3(.80, .83, .97), smoothstep(.1, .8, ink.r));
+          ink *= mix(vec3(1.), dim, uK.y * (1. - smoothstep(-.75, .35, lit)) * 2.);
+          ink = mix(ink, uRim, uK.x * smoothstep(.38, .92, 1. - abs(dot(nV, eV))));
+          ink += uK.z * pow(max(lit, 0.), 9.) * vec3(.35, .5, 1.);
+          outgoingLight = ink;
+          #include <opaque_fragment>`);
+    };
+    for (const n of names) N(n).material = m;
+    return m;
   }
-
-  const lidMat = N('TitoParpadoMallaI').material.clone();
-  lidMat.roughness = 1; lidMat.envMapIntensity = .7;
-  for (const n of ['TitoParpadoMallaI', 'TitoParpadoMallaD']) { N(n).material = lidMat; N(n).scale.multiplyScalar(.9); }
+  const both = (n) => [n + 'I', n + 'D'];
+  paint(['TitoTorso'], { shade: .34 });
+  paint(['TitoPluma'], { coat: true, shade: .1 });             // sin filo: es la misma mancha azul que la cabeza
+  paint(['TitoCola'], { coat: true, shade: .34, edge: .3 });
+  paint(both('TitoAletaMalla'), { coat: true, shade: .34, sheen: .02, edge: .95 });
+  paint([...both('TitoCeja'), ...both('TitoArco')], { shade: 0 });
+  paint(both('TitoMejilla'), { shade: 0 });
+  /* el párpado no es una pieza: un plano recorta el ojo justo bajo la ceja, como en el dibujo */
+  renderer.localClippingEnabled = true;
+  const cuts = ['I', 'D'].map((side) => {
+    const plane = { normal: new T.Vector3(0, 1, 0), constant: 1e3 };
+    for (const n of ['TitoIris', 'TitoLuz', 'TitoPunto']) paint([n + side], { shade: 0 }).clippingPlanes = [plane];
+    return plane;
+  });
+  paint(['TitoPicoArriba', 'TitoPicoAbajo'], { rim: 'e08408', edge: .7, shade: .1 });
+  for (const n of ['TitoComisura', 'TitoLengua']) paint([n], { shade: 0 });
+  paint(['TitoBoca', 'TitoGarganta'], { shade: 0 });
+  paint(both('TitoPataMalla'), { rim: 'f7930f', edge: .9, shade: .12 });
 
   /* sombra de contacto */
   const sc = document.createElement('canvas');
@@ -99,12 +218,69 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   tito.add(shadow);
   scene.add(tito);
   const P = {
-    body: N('TitoCuerpo'), l: N('TitoAletaI'), r: N('TitoAletaD'), jaw: N('TitoMandibula'), tuft: N('TitoMechon'),
+    body: N('TitoCuerpo'), jaw: N('TitoMandibula'), throat: N('TitoGarganta'), tuft: N('TitoMechon'),
     eyes: [N('TitoOjoI'), N('TitoOjoD')], lids: [N('TitoParpadoI'), N('TitoParpadoD')], smiles: [N('TitoFelizI'), N('TitoFelizD')],
-    feet: [N('TitoPataI'), N('TitoPataD')],
+    feet: [N('TitoPataI'), N('TitoPataD')], glints: ['I', 'D'].map((n) => [N('TitoLuz' + n), N('TitoPunto' + n)]),
   };
   const home = new Map([...P.eyes, ...P.lids].map((o) => [o, { p: o.position.clone(), q: o.quaternion.clone() }]));
+  const throatScale = P.throat.scale.clone(), jawY = P.jaw.position.y;
   const lidEuler = P.lids.map((o) => o.rotation.clone());
+
+  /* aletas: cada hueso guarda su giro respecto al cuerpo; los objetivos salen de WINGS */
+  const Quat = tito.quaternion.constructor;
+  titoModel.updateWorldMatrix(true, true);
+  const relative = (o, q = new Quat()) => { q.identity(); for (let e = o; e && e !== P.body; e = e.parent) q.premultiply(e.quaternion); return q; };
+  const BODY_R = 1.15, DEPTH = .92, BONES = [.47, .42, .41];
+  function wingPose(name, s) {
+    const w = WINGS[name], up = new T.Vector3(), side = new T.Vector3(), face = new T.Vector3(), m = new T.Matrix4();
+    const at = ([deg, y, out]) => { const a = deg * Math.PI / 180; return new T.Vector3(Math.sin(a) * (BODY_R + out), y, Math.cos(a) * (BODY_R * DEPTH + out)); };
+    const joint = w.from ? at(w.from) : N('TitoAletaD').position.clone();   // cada hueso apunta al siguiente punto desde donde quedó el anterior
+    const shift = joint.clone().sub(N('TitoAletaD').position);
+    shift.x *= s;
+    const turns = [0, 1, 2].map((i) => {
+      if (w.hug) {
+        const q = at(w.hug[i]), a = Math.atan2((joint.x + q.x) / 2, (joint.z + q.z) / 2);
+        up.subVectors(joint, q).normalize(); face.set(Math.sin(a), 0, Math.cos(a));
+        joint.addScaledVector(up, -BONES[i] * (w.size || 1));
+      } else { up.set(...w.aim[i]).negate(); face.set(...w.face); }
+      up.x *= s; face.x *= s;
+      up.normalize();
+      side.crossVectors(up, face).normalize();
+      face.crossVectors(side, up);
+      return new Quat().setFromRotationMatrix(m.makeBasis(side, up, face));
+    });
+    return { turns, shift, size: w.size || 1, turn: w.turn, free: !w.hug };
+  }
+  const wings = [['I', -1], ['D', 1]].map(([n, s]) => {
+    const bones = [0, 1, 2].map((i) => N(`Hueso${n}${i}`));
+    N(`TitoAletaMalla${n}`).frustumCulled = false;
+    const poses = Object.fromEntries(Object.keys(WINGS).map((k) => [k, wingPose(k, s)]));
+    const first = poses[MOODS.wave[s < 0 ? 'l' : 'r']];               // nace saludando, sin pasar por otra pose
+    return { s, bones, poses, rest: bones.map((b) => relative(b)), base: relative(bones[0].parent).invert(), root: bones[0].position.clone(), to: first, now: first.turns.map((q) => q.clone()), was: first.turns.map((q) => q.clone()), shift: first.shift.clone(), shift0: first.shift.clone(), size: first.size, size0: first.size };
+  });
+  const qa = new Quat(), qb = new Quat(), zAxis = new T.Vector3(0, 0, 1);
+  /* la pose nueva parte de donde haya quedado la aleta */
+  function aimWing(w, name) {
+    w.to = w.poses[name];
+    w.now.forEach((q, i) => w.was[i].copy(q));
+    w.shift0.copy(w.shift); w.size0 = w.size;
+  }
+  /* k = avance hacia la pose (pasa de 1 al rebotar) · swing abre hacia afuera · trail = la punta que llega tarde, en grados */
+  function moveWing(w, k, swing, trail) {
+    const over = w.to.free ? Math.max(k - 1, 0) * 45 : 0, e = 1 - Math.abs(1 - clamp(k, 0, 2));
+    const turn = (clamp(swing, ...w.to.turn) + over) * Math.PI / 180, late = trail * Math.PI / 180;
+    qb.copy(w.base);
+    w.shift.lerpVectors(w.shift0, w.to.shift, e);
+    w.size = w.size0 + (w.to.size - w.size0) * e;
+    w.bones[0].scale.setScalar(w.size);
+    w.bones[0].position.copy(w.shift).applyQuaternion(w.base).add(w.root);
+    w.bones.forEach((b, i) => {
+      w.now[i].copy(w.was[i]).slerp(w.to.turns[i], e);
+      qa.setFromAxisAngle(zAxis, -w.s * (turn * [.6, .95, 1][i] + late * [0, .4, 1][i])).multiply(w.now[i]).multiply(w.rest[i]);
+      b.quaternion.copy(qb).multiply(qa);
+      qb.copy(qa).invert();
+    });
+  }
 
   /* velo: funde el pie del teléfono con el color de la sección, por detrás de Tito y de los controles */
   const vc = document.createElement('canvas');
@@ -143,9 +319,13 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
 
   /* ---------- estado ---------- */
   let W = 1, H = 1, u = 1, time = 0, last = 0, running = false, visible = true;
-  let mood = 'wave', moodBack = null, moodUntil = 0, blinkAt = 2, hop = 0, spin = 0, spinTo = 0;
-  const cur = { l: .2, r: .2, mouth: 0, lid: 0, frown: 0, lean: 0, stretch: 0, smile: 0, yaw: 0, pitch: 0, tiltX: 0, tiltY: 0 };
-  const look = { x: 0, y: 0, tx: 0, ty: 0, calm: 0 };
+  let mood = 'wave', moodBack = null, moodUntil = 0, spin = 0, spinTo = 0;
+  let shown = 'wave', since = 0, swapAt = 0, blinkStart = -10, blinkTwice = false, nextBlink = 2;
+  const cur = { yaw: 0, pitch: 0, tiltX: 0, tiltY: 0 };
+  const look = { x: 0, y: 0, tx: 0, ty: 0, calm: 0, at: 0, gx: 0, gy: 0, until: 0, next: 3 };
+  const now = {}, vel = {}, goal = {};
+  for (const n in SPRINGS) now[n] = vel[n] = 0;
+  now.arms = 1;
   const pose = { phone: null, tito: null };
   const live = { phone: null, tito: null };
   const wx = (x) => (x - W / 2) * u, wy = (y) => (H / 2 - y) * u;
@@ -179,8 +359,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     if (!MOODS[name]) return;
     if (ms) { moodBack = moodBack ?? mood; moodUntil = time + ms / 1000; }
     else { moodBack = null; moodUntil = 0; }
-    if (name === 'celebrate' && !reduced) { hop = 1; burst(); }
-    if (name === 'surprised' && !reduced) hop = Math.max(hop, .5);
+    if (name === 'celebrate' && !reduced) burst();
     mood = name;
   }
   function burst() {
@@ -255,70 +434,105 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       tito.scale.setScalar(L.s);
     }
     tito.visible = !!t;
+    shadow.visible = !t?.noShadow;
   }
+
+  /* cambia el dibujo: sale estirándose, y lo blando acusa el tirón */
+  function swap() {
+    shown = mood; since = time; swapAt = 0;
+    aimWing(wings[0], MOODS[shown].l); aimWing(wings[1], MOODS[shown].r);
+    now.arms = 0; vel.arms = 4;
+    vel.squash -= 1.3; vel.bodyY += 110; vel.tuft += 35;
+    blinkStart = -10; nextBlink = time + rand(1.4, 3.4);
+  }
+  const lidAt = (x) => { const k = x / .17; return k < 0 || k >= 1 ? 1 : k < .38 ? 1 - k / .38 : (k - .38) / .62; };
 
   function animateTito(dt) {
     if (moodUntil && time > moodUntil) { mood = moodBack || 'calm'; moodBack = null; moodUntil = 0; }
-    const m = MOODS[mood], k = reduced ? 1e3 : 10;
-    const osc = reduced ? 0 : 1;
-    const wave = m.wave ? Math.sin(time * 9) * .28 * osc : 0;
-    const flap = m.flap ? Math.sin(time * 16) * .22 * osc : 0;
-    cur.l = damp(cur.l, m.l + flap, k * 1.4, dt);
-    cur.r = damp(cur.r, m.r + wave + flap, k * 1.4, dt);
-    cur.mouth = damp(cur.mouth, m.mouth, k * 1.3, dt);
-    cur.lid = damp(cur.lid, m.lid || 0, k, dt);
-    cur.frown = damp(cur.frown, m.frown || 0, k, dt);
-    cur.lean = damp(cur.lean, m.lean || 0, k * .7, dt);
-    cur.stretch = damp(cur.stretch, m.stretch || 0, k, dt);
-    cur.smile = m.smile ? 1 : 0;
+    if (mood !== shown) {                                       // anticipación: se encoge un instante antes de cambiar
+      if (reduced) swap(); else if (!swapAt) swapAt = time + .085;
+    } else swapAt = 0;
+    if (swapAt && time >= swapAt) swap();
+    const m = MOODS[shown], q = goal;
 
-    look.x = damp(look.x, look.tx, 6, dt); look.y = damp(look.y, look.ty, 6, dt);
-    if (live.tito) {
-      cur.yaw = damp(cur.yaw, live.tito.ry + clamp(look.x - live.tito.x * .22, -1, 1) * .42, 6, dt);
-      cur.pitch = damp(cur.pitch, clamp(-look.y, -1, 1) * .13, 6, dt);
+    /* destino = pose + vaivén + mirada + arrastre */
+    for (const n in SPRINGS) q[n] = 0;
+    Object.assign(q, { arms: 1, beak: m.mouth, lid: m.lid || 0, frown: m.frown || 0, lean: m.lean || 0, nod: m.nod || 0, squash: m.squash || 0, kick: m.kick || 0 });
+    if (swapAt) q.squash += .2; else if (!reduced) SWAY[shown](q, time - since, time);
+    if (!reduced && time - look.at > 2.5 && time > look.next) {  // sin cursor, mira por su cuenta
+      look.gx = rand(-.8, .8); look.gy = rand(-.4, .4);
+      look.until = time + rand(.9, 1.8); look.next = look.until + rand(1.8, 4.8);
+    }
+    const glance = time < look.until && time - look.at > 2.5;
+    const lx = clamp(look.tx + (glance ? look.gx : 0), -1, 1), ly = clamp(look.ty + (glance ? look.gy : 0), -1, 1);
+    q.lookX += lx; q.lookY += ly;
+    if (!reduced) {
+      q.tuft += -vel.lean * .3 - vel.bodyY * .035 - vel.squash * 7;
+      q.wingL += -vel.bodyY * .04 + vel.lean * .2 - vel.squash * 4;
+      q.wingR += -vel.bodyY * .04 - vel.lean * .2 - vel.squash * 4;
+    }
+    const steps = Math.max(1, Math.ceil(dt * 120)), h = dt / steps;
+    for (const n in SPRINGS) {
+      const [w, z] = SPRINGS[n];
+      if (reduced) { now[n] = q[n]; vel[n] = 0; continue; }
+      for (let i = 0; i < steps; i++) { vel[n] += (w * w * (q[n] - now[n]) - 2 * z * w * vel[n]) * h; now[n] += vel[n] * h; }
     }
 
-    const breathe = Math.sin(time * 2.1) * .012 * osc;
-    hop = Math.max(0, hop - dt * 1.55);
-    const jump = hop > 0 ? Math.abs(Math.sin((1 - hop) * Math.PI * 2)) * .55 * hop : 0;
+    look.x = damp(look.x, lx, 6, dt); look.y = damp(look.y, ly, 6, dt);
+    if (live.tito) {
+      cur.yaw = damp(cur.yaw, live.tito.ry + clamp(look.x - live.tito.x * .22, -1, 1) * .42, 6, dt);
+      cur.pitch = damp(cur.pitch, look.y * .13, 6, dt);
+    }
     if (spinTo) { spin = damp(spin, spinTo, 5, dt); if (spinTo - spin < .02) spin = spinTo = 0; }
-    const shake = m.shake ? Math.sin(time * 26) * .012 * osc : 0;
-    titoModel.position.y = jump;
-    titoModel.rotation.set(0, cur.yaw + spin, 0);
-    P.body.rotation.set(cur.pitch, 0, -cur.lean + shake + Math.sin(time * 1.3) * .012 * osc);
-    const sq = cur.stretch + breathe + jump * .06;
-    P.body.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);
-    P.l.rotation.set(-.12 * cur.l, 0, -cur.l);
-    P.r.rotation.set(-.12 * cur.r, 0, cur.r);
-    P.jaw.rotation.x = cur.mouth * .85;
-    P.tuft.rotation.z = Math.sin(time * 2.4) * .035 * osc - look.x * .05;
-    P.feet.forEach((f, i) => { f.rotation.x = jump * .5; f.position.y = .13 + (i ? 0 : jump * .06); });
-    shadow.scale.setScalar(1 - jump * .5);
-    shadow.material.opacity = 1 - jump * .9;
+
+    /* cuerpo: anclado en las patas; se ve un poco desde arriba y se ladea hacia donde mira, como en la lámina */
+    const up = now.bodyY / 100, side = Math.tanh(cur.yaw * 4), rad = Math.PI / 180;
+    titoModel.position.y = up + .04;
+    titoModel.rotation.set(.1, cur.yaw + spin, 0);
+    P.body.rotation.set(cur.pitch + now.nod, 0, -now.lean * rad + side * .045);
+    P.body.scale.set(1 + now.squash * .55, 1 - now.squash, 1 + now.squash * .55);
+    const late = (v) => clamp(-v * .07, -14, 14);
+    moveWing(wings[0], now.arms, now.wingL, late(vel.wingL));
+    moveWing(wings[1], now.arms, now.wingR, late(vel.wingR));
+    const open = Math.max(0, now.beak);
+    P.jaw.rotation.x = open * 1.3;
+    P.jaw.scale.z = 1 + open * .5;                             // abierto, el pico de la lámina es más alto que ancho
+    P.jaw.position.y = jawY + open * .09;                      // sube un poco al abrir, para no dejar rendija
+    P.throat.scale.copy(throatScale).multiplyScalar(clamp(open * 2.4, .001, .9));
+    P.tuft.rotation.z = -clamp(now.tuft, -9, 9) * rad - look.x * .05;
+
+    /* patas: la punta sube girando en el talón; la que patea sube con el cuerpo y enseña la planta */
+    P.feet.forEach((f, i) => {
+      const s = i ? 1 : -1, tap = (i ? now.footR : now.footL) * .26, k = i ? now.kick : 0;
+      f.rotation.set(-tap - k * 1.45, 0, -s * k * .8, 'ZXY');
+      f.scale.set(1 - k * .26, 1, 1 + k * .06);
+      f.position.set(s * (.58 + k * .20), .13 + .36 * Math.sin(Math.max(tap, 0)) * (1 - k) + k * .22, .36 + k * .42);
+    });
+    shadow.scale.setScalar(1 - up * .5);
+    shadow.material.opacity = clamp(1 - up * .9, 0, 1);
 
     /* ojos: parpadeo, mirada, párpados */
-    if (time > blinkAt) blinkAt = time + rand(2.2, 5.2);
-    const bl = blinkAt - time;
-    const since = reduced ? 1 : Math.abs(bl - .09) / .09;
-    const blink = since < 1 ? .08 + .92 * since : 1;
+    if (!reduced && time >= nextBlink) { blinkStart = time; blinkTwice = Math.random() < .2; nextBlink = time + rand(2.4, 5.6); }
+    const blink = .08 + .92 * lidAt(time - blinkStart) * (blinkTwice ? lidAt(time - blinkStart - .24) : 1);
     P.eyes.forEach((e, i) => {
-      const h = home.get(e);
-      e.visible = !cur.smile;
-      e.position.set(h.p.x + look.x * .045, h.p.y + look.y * .04, h.p.z - Math.abs(look.x) * .008);
-      e.scale.y = blink * (1 + (m.mouth > .7 && !m.lid ? .06 : 0));
+      const o = home.get(e);
+      e.visible = !m.smile;
+      e.position.set(o.p.x + now.lookX * .045, o.p.y - now.lookY * .04, o.p.z - Math.abs(now.lookX) * .008);
+      e.scale.set(1 + (1 - blink) * .06, blink * (shown === 'surprised' ? 1.06 : 1), 1);
+      for (const g of P.glints[i]) g.visible = !m.dull;
       const lid = P.lids[i], lh = home.get(lid), sgn = i ? 1 : -1;
-      lid.visible = !cur.smile && cur.lid > .04;
-      lid.position.set(lh.p.x, lh.p.y + .30 - cur.lid * .34, lh.p.z + .004);
+      lid.visible = !m.smile && now.lid > .04;
+      lid.position.set(lh.p.x + now.lookX * .045, lh.p.y + .30 - now.lid * .34 - now.lookY * .04, lh.p.z + .004);
       lid.rotation.copy(lidEuler[i]);
-      lid.rotateZ(sgn * cur.frown);
-      P.smiles[i].visible = !!cur.smile;
+      lid.rotateZ(sgn * now.frown);
+      P.smiles[i].visible = !!m.smile;
     });
 
     drop.visible = !!m.drop;
     if (m.drop) {
-      const f = (time * .7) % 1;
+      const f = reduced ? .35 : ((time - since) * .7) % 1;
       drop.position.set(1.12, 2.95 - f * .55, .55);
-      drop.scale.setScalar(Math.sin(Math.min(f * 1.25, 1) * Math.PI) * 1.05);
+      drop.scale.setScalar(Math.sin(Math.min(f * 1.25, 1) * Math.PI) * 1.05 + .001);
     }
   }
 
@@ -394,6 +608,15 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       veil.scale.set(W * u * 1.02, h, 1);
       veil.position.y = -V / 2 * near + h / 2;
     }
+    tito.updateWorldMatrix(true, true);
+    bodyInv.value.copy(P.body.matrixWorld).invert();
+    cuts.forEach((c, i) => {
+      const lid = P.lids[i];
+      c.constant = 1e3;
+      if (!lid.visible) return;
+      c.normal.set(0, -1, 0).transformDirection(lid.matrixWorld);
+      c.constant = -c.normal.dot(v3.setFromMatrixPosition(lid.matrixWorld));
+    });
     renderer.render(scene, camera);
     syncScreen();
   }
@@ -415,6 +638,6 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     snap() { live.phone = null; live.tito = null; },
     twirl() { if (!reduced && !spinTo) { spin = 0; spinTo = TAU; } },
     /* x, y en −1…1; calm = 1 deja el teléfono quieto mientras lo tocas */
-    lookAt(x, y, calm = 0) { look.tx = x; look.ty = y; look.calm = calm; },
+    lookAt(x, y, calm = 0) { look.tx = x; look.ty = y; look.calm = calm; look.at = time; },
   };
 }
