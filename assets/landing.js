@@ -1,0 +1,646 @@
+/* AlTanto — landing: historia con scroll, mini app del teléfono, bancos y privacidad. */
+
+/* Pega aquí los enlaces de descarga. Mientras uno esté vacío, su botón avisa «Muy pronto» al tocarlo. */
+const STORES = { ios: '', android: '' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const ico = (n) => `<svg><use href="assets/icons.svg#${n}"/></svg>`;
+const money = (n, d = 2) => 'S/ ' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+$$('[data-store]').forEach((a) => {
+  const url = STORES[a.dataset.store];
+  if (url) { a.href = url; return; }
+  const label = a.lastChild, text = label.textContent;
+  let back = 0;
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    a.style.minWidth = a.offsetWidth + 'px';
+    label.textContent = 'Muy pronto';
+    clearTimeout(back);
+    back = setTimeout(() => { label.textContent = text; }, 1800);
+  });
+});
+
+/* ---------- tema ---------- */
+const themeBtn = $('#themeBtn');
+const isDark = () => root.dataset.theme === 'dark';
+function paintTheme() {
+  themeBtn.innerHTML = ico(isDark() ? 'sun' : 'moon');
+  themeBtn.setAttribute('aria-label', isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+}
+function setTheme(t) {
+  root.dataset.theme = t;
+  try { localStorage.setItem('altanto-theme', t); } catch { /* sin almacenamiento */ }
+  paintTheme();
+  readColors();
+  relayout();
+}
+themeBtn.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  if (!document.startViewTransition || reduced) return setTheme(next);
+  const r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(() => setTheme(next)).ready.then(() => root.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] },
+    { duration: 800, easing: 'cubic-bezier(.22,.8,.2,1)', pseudoElement: '::view-transition-new(root)' },
+  )).catch(() => {});
+});
+
+/* ---------- menú ---------- */
+const menu = $('#menu');
+$('#menuBtn').addEventListener('click', () => menu.showModal());
+$('#menuClose').addEventListener('click', () => menu.close());
+menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.close(); });
+
+/* ---------- historia ---------- */
+const story = $('#story'), stage = $('#stage'), halo = $('#halo'), wipe = $('#wipe'), screen = $('#screen'), poster = $('#poster'), canvas = $('#gl');
+const panels = $$('.panel'), scrs = $$('.scr'), top = $('#top'), endSec = $('#descargar'), endStage = $('#endStage');
+const LAST = 4, SPAN = 1.3;                       // pantallas de scroll por capítulo
+let barIdx = 0, said = -2, veilTop = [0, 0];
+let scene = null, W = 0, H = 0, poses = [], active = -1, shown = -1, atEnd = false, mobile = false, t = 0;
+
+let COLORS = [], pageBg = '', endBg = '', barColor = '';
+const themeMeta = $('meta[name="theme-color"]');
+function readColors() {
+  const css = getComputedStyle(root), v = (n) => css.getPropertyValue(n).trim();
+  pageBg = v('--bg'); endBg = v('--end');
+  COLORS = [0, 1, 2, 3, 4].map((i) => v('--c' + i));
+}
+
+/* Todo se coloca en píxeles del escenario; la escena lo convierte a 3D. */
+function layout() {
+  /* el escenario sigue por detrás de la barra de Safari; Tito se para sobre lo que siempre se ve */
+  W = stage.clientWidth; H = stage.clientHeight;
+  const safe = Math.min(H, $('#probe').offsetHeight || H);
+  mobile = !matchMedia('(min-width:900px),(min-width:640px) and (max-height:500px)').matches;
+  $$('.anchor', story).forEach((a) => { const i = +a.dataset.ch; a.style.top = (i ? i * SPAN * H + .12 * H : 0) + 'px'; });
+  const RATIO = 4.045 / 1.95;
+  const bottom = (el) => { let y = el.offsetHeight, n = el; while (n && n !== stage) { y += n.offsetTop; n = n.offsetParent; } return y; };
+  poses = [];
+  const dark = isDark();
+  if (mobile) {
+    /* franja de arriba: texto · centro: teléfono · abajo: Tito y su burbuja */
+    const heroB = bottom($('.hero .lead')), ctaT = safe - 16 - $('.hero .row-btn').offsetHeight;
+    const th0 = clamp(ctaT - heroB - 22, 120, W * .62), pw0 = Math.min(W * .58, th0 * 1.02), ph0 = pw0 * RATIO;
+    poses[0] = {
+      phone: { x: W * .29, y: ctaT - th0 * .97 + ph0 / 2, h: ph0, rx: .02, ry: .34, rz: .1, z: -1.6 },
+      tito: { x: W * .665, y: ctaT - 12, h: th0, ry: -.14, z: .5 },
+      halo: { x: W * .6, y: ctaT - th0 * .5, d: th0 * (dark ? 1.5 : 1.1) },
+    };
+    const th = clamp(H * .16, 100, 190), dockL = Math.round(Math.max(14, W * .034) + th * 1.02);
+    veilTop = [ctaT - 46, ...panels.slice(1).map((p) => safe - 16 - $('.dock', p).offsetHeight - 46)];
+    stage.style.setProperty('--dock-l', dockL + 'px');
+    for (let i = 1; i <= LAST; i++) {
+      const topY = bottom($('.lead', panels[i])) + 18, w = Math.min(W * .82, Math.max(300, H * .5)), h = w * RATIO;
+      poses[i] = {
+        phone: { x: W / 2, y: topY + h / 2, h, rx: 0, ry: 0, rz: 0 },
+        tito: { x: dockL - th * .56, y: safe - 16, h: th, ry: .16, z: 1.3 },
+        halo: { x: W / 2, y: topY + w * .56, d: w * (dark ? 1.72 : 1.42) },
+      };
+    }
+  } else {
+    const hb = bottom($('.hero h1'));
+    const tall = H < 640;
+    const ph = tall ? 640 : Math.min(H * .84, W * .56), pw = ph / RATIO;
+    const cy = tall ? 84 + ph / 2 : H * .535;
+    const th = Math.min((H - hb) * 1.02, W * .33);
+    poses[0] = {
+      phone: { x: W * .82, y: hb + Math.max(16, H * .03) + ph / 2, h: ph, rx: .03, ry: -.46, rz: -.1, z: -1.8 },
+      tito: { x: W * .5, y: H * .975, h: th, ry: .12, z: .4 },
+      halo: { x: W * .5, y: H * .975 - th * .48, d: th * (dark ? 1.3 : 1.1) },
+    };
+    const side = (s, ry, i) => {
+      const x = W / 2 + s * W * .115, h = Math.min(ph * .46, W * .2);
+      poses[i] = {
+        phone: { x, y: cy, h: ph, rx: 0, ry: ry * s, rz: 0 },
+        tito: { x: x + s * (pw / 2 + h * .56), y: Math.min(cy + ph / 2, H - 18), h, ry: -.3 * s, z: .5 },
+        halo: { x, y: cy, d: ph * (dark ? 1.22 : 1.16) },
+      };
+    };
+    side(1, -.2, 1); side(1, -.13, 2); side(-1, -.13, 3); side(1, -.13, 4);
+  }
+  if (!reduced) poses.forEach((p, i) => { p.phone.ry += Math.PI * 2 * i; });
+}
+
+function lerpPose(i, e) {
+  const a = poses[i], b = poses[Math.min(i + 1, LAST)];
+  const m = (x, y) => Object.fromEntries(Object.keys(x).map((k) => [k, mix(x[k] || 0, y[k] || 0, e)]));
+  const arc = Math.sin(e * Math.PI);
+  const phone = m(a.phone, b.phone), tito = m(a.tito, b.tito);
+  if (!reduced) {
+    phone.z -= arc * 1.6;
+    phone.rz += arc * .07;
+    /* el teléfono gira solo: si Tito cambia de sitio, baja, se muda fuera de cuadro y vuelve a subir */
+    if (e > 0 && (mobile || Math.abs(a.tito.x - b.tito.x) > W * .02)) {
+      const here = e < .5 ? a.tito : b.tito, out = clamp(e < .5 ? e / .26 : (1 - e) / .17, 0, 1);
+      Object.assign(tito, here, { y: here.y + (H - here.y + here.h * 1.25) * out * out * (3 - 2 * out) });
+    }
+  }
+  return { phone, tito, halo: m(a.halo, b.halo) };
+}
+
+/* cada capítulo se queda quieto un rato y luego gira hacia el siguiente */
+function timeline(raw) {
+  const i = Math.min(Math.floor(raw), LAST), f = raw - i;
+  const x = clamp((f - .42) / .56, 0, 1);
+  return { i, e: x * x * (3 - 2 * x) };
+}
+
+function onScroll(force) {
+  if (!H) return;
+  const y = -story.getBoundingClientRect().top;
+  const raw = clamp(y / (SPAN * H), 0, LAST), { i, e } = timeline(raw);
+  const before = t;
+  t = i + e;
+  if (force || t !== before || shown < 0) {
+    const pose = lerpPose(i, e);
+    if (!atEnd) scene ? scene.setPose(pose.phone, pose.tito) : flat(pose);
+    /* el color del capítulo siguiente se abre en círculo desde el teléfono */
+    const c = clamp((e - .08) / .56, 0, 1), next = COLORS[Math.min(i + 1, LAST)];
+    const px = pose.phone.x, py = clamp(pose.phone.y, 0, H * .6), far = Math.hypot(Math.max(px, W - px), Math.max(py, H - py));
+    stage.style.backgroundColor = c >= 1 ? next : COLORS[i];
+    story.style.backgroundColor = t > .5 ? COLORS[Math.round(t)] : COLORS[0];
+    wipe.style.visibility = c > 0 && c < 1 ? 'visible' : 'hidden';
+    wipe.style.backgroundColor = next;
+    wipe.style.clipPath = `circle(${c * far}px at ${px}px ${py}px)`;
+    const { x: hx, y: hy, d } = pose.halo;
+    halo.style.transform = `translate(${hx - d / 2}px,${hy - d / 2}px) scale(${d / 800})`;
+    halo.style.transformOrigin = '0 0';
+    halo.style.opacity = (isDark() ? 1 : clamp(t * 2 - 1, 0, 1)) * (1 - Math.sin(e * Math.PI) ** 2);
+    halo.style.setProperty('--glow', `var(--g${Math.round(t)})`);
+    /* la cabecera cambia de color cuando el círculo ya la cubre */
+    top.toggleAttribute('data-wipe', c > 0 && c < 1);
+    barIdx = c * far >= py - 30 ? Math.min(i + 1, LAST) : i;
+    /* el texto sale antes del giro y el siguiente entra cuando el teléfono ya llegó */
+    say(reduced ? Math.round(t) : e < .1 ? i : e > .8 ? i + 1 : -1);
+    const now = Math.round(t);
+    if (now !== shown) { shown = now; enter(now); }
+  }
+  tone(y);
+}
+
+/* sin WebGL: mismas posiciones, en 2D */
+function flat({ phone, tito }) {
+  const s = (phone.h * (3.895 / 4.045)) / 844;
+  screen.style.transform = `translate(${phone.x - 195 * s}px,${phone.y - 422 * s}px) scale(${s}) rotate(${phone.rz}rad)`;
+  poster.style.transform = `translate(${tito.x - tito.h * .44}px,${tito.y - tito.h}px) scale(${tito.h / 817})`;
+}
+
+const navLinks = $$('.nav a');
+function tone(y) {
+  const line = parseFloat(getComputedStyle(root).getPropertyValue('--head')) / 2 || 34;
+  let k = 'ink', solid = false, cur = '';
+  const endTop = endSec.getBoundingClientRect().top, bankTop = $('#bancos').getBoundingClientRect().top;
+  if (endTop <= line) { k = 'white'; cur = 'descargar'; }
+  else if (bankTop > line) { k = isDark() ? 'ink' : ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
+  else { solid = true; if ($('#privacidad').getBoundingClientRect().top < innerHeight * .5) cur = 'privacidad'; }
+  if (top.dataset.tone !== k) top.dataset.tone = k;
+  /* la barra superior de Safari toma este color */
+  const bar = k === 'white' && cur === 'descargar' ? endBg : solid ? pageBg : COLORS[barIdx] || pageBg;
+  if (bar !== barColor) { barColor = bar; themeMeta.content = bar; root.style.setProperty('--bar', bar); }
+  top.toggleAttribute('data-solid', solid);
+  navLinks.forEach((a) => (a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+}
+
+function say(i) {
+  if (i === said) return;
+  if (said === 1) scene?.dropMail();
+  said = i;
+  if (i === 1 && !atEnd) mailShow();
+  veil();
+  panels.forEach((p, k) => { p.classList.toggle('on', k === i); p.inert = k !== i; });
+}
+
+/* en celular, el pie del teléfono se funde con el fondo para que Tito y los controles se lean */
+function veil() {
+  if (!scene) return;
+  const on = mobile && !atEnd && said >= 0;
+  scene.setVeil(on ? COLORS[said] : null, on ? veilTop[said] : null);
+}
+
+function enter(i) {
+  scrs.forEach((s, k) => { s.classList.toggle('on', k === i); s.inert = k !== i; });
+  screen.dataset.s = i;
+  $$('#tabs a').forEach((a) => (+a.dataset.t === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  if (active === i) return;
+  active = i;
+  if (i !== 1) scene?.dropMail();
+  if (atEnd) return;
+  if (i === 0) scene?.setMood('wave');
+  if (i === 1) { scene?.setMood('curious'); }
+  if (i === 2) scene?.setMood(step >= MOVES.length ? 'happy' : 'curious');
+  if (i === 3) goals();
+  if (i === 4) scene?.setMood('happy');
+}
+
+/* ---------- pantalla 0 · Resumen ---------- */
+const DAYS = [['Mié', 16, 62], ['Jue', 17, 78.5], ['Vie', 18, 131.2], ['Sáb', 19, 90], ['Dom', 20, 54.3], ['Lun', 21, 71.9], ['Mar', 22, 37]];
+const bars = $('#bars');
+bars.innerHTML = DAYS.map(([d, n, v], i) => `<button type="button" aria-pressed="${i === 6}" aria-label="${d} ${n}: ${money(v)}"><i style="--h:${Math.round(v / 131.2 * 100)}%"></i>${d}<b>${n}</b></button>`).join('');
+bars.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = [...bars.children].indexOf(b), [d, n, v] = DAYS[i];
+  [...bars.children].forEach((x) => x.setAttribute('aria-pressed', x === b));
+  $('#dayAmt').textContent = money(v);
+  $('#dayLbl').textContent = `${d} ${n} dic` + (i === 6 ? ' · Hoy' : '');
+  scene?.setMood(v > 85 ? 'worried' : 'happy', 1600);
+});
+$('#eye').addEventListener('click', (e) => {
+  const on = screen.classList.toggle('masked');
+  e.currentTarget.setAttribute('aria-pressed', on);
+  e.currentTarget.innerHTML = ico(on ? 'eye-slash' : 'eye');
+});
+
+/* ---------- pantalla 1 · correos que se vuelven avisos ---------- */
+const MAILS = [
+  ['bbva', 'BBVA', 'Consumo DLC*WONG BENAVIDES', 'S/ 142.30 en Wong', 'Supermercado'],
+  ['yape', 'Yape', 'Yapeo recibido de MARIA R.', 'María te pagó S/ 60.00', 'Pizza del viernes'],
+  ['bcp', 'BCP', 'Consumo PAYU*UBER TRIP', 'S/ 18.90 en Uber', 'Transporte'],
+  ['interbank', 'Interbank', 'Compra INKAFARMA SURCO', 'S/ 34.80 en Inkafarma', 'Salud'],
+  ['plin', 'Plin', 'Plin enviado a DIEGO R.', 'S/ 25.00 a Diego', 'Comida'],
+  ['scotiabank', 'Scotiabank', 'Consumo STARBUCKS LARCOMAR', 'S/ 12.50 en Starbucks', 'Comida'],
+];
+const notifs = $('#notifs');
+let mailN = 0, mailShown = false;
+function stackNotifs() {
+  [...notifs.children].forEach((n, i) => {
+    n.style.setProperty('--n', i);
+    n.style.setProperty('--o', i > 3 ? 0 : 1);
+    n.style.zIndex = 9 - i;
+    if (i > 4) n.remove();
+  });
+}
+async function arrive() {
+  const [logo, bank, raw, text, cat] = MAILS[mailN++ % MAILS.length];
+  const n = document.createElement('div');
+  n.className = 'nt raw in';
+  n.innerHTML = `<img src="assets/logos/${logo}.webp" alt=""><div><b>${bank}<i>correo</i></b><p>${raw}</p><p>Toca para ver el detalle</p></div>`;
+  notifs.prepend(n);
+  stackNotifs();
+  scene?.setMood('surprised', 700);
+  await wait(1050);
+  n.classList.remove('in');
+  n.classList.add('flip');
+  await wait(reduced ? 0 : 250);
+  n.classList.remove('raw');
+  n.innerHTML = `<img src="assets/icon-192.png" alt=""><div><b>AlTanto<i>ahora</i></b><p>${text}</p><p>${cat} · lo anotó Tito</p></div>`;
+  if (shown === 1) scene?.setMood('happy', 1300);
+}
+const mail = () => (scene ? scene.sendMail(arrive) : arrive());
+async function mailShow() {
+  if (mailShown) return;
+  mailShown = true;
+  await wait(450);
+  for (let i = 0; i < 3; i++) {
+    if (said !== 1) { mailShown = notifs.children.length > 0; return; }
+    mail();
+    await wait(900);
+  }
+}
+$('#mailBtn').addEventListener('click', mail);
+
+/* ---------- pantalla 2 · clasificar ---------- */
+const CATS = {
+  Supermercado: ['shopping-cart', '#0F8586'], Comida: ['fork-knife', '#C77B12'], Transporte: ['car', '#2F7BE0'], Salud: ['first-aid-kit', '#CF4257'],
+  Suscripciones: ['repeat', '#9B50C4'], Compras: ['shopping-bag', '#6E5FDB'], Casa: ['house', '#94714F'], Servicios: ['lightning', '#94760B'], Metas: ['target', '#CF3F16'],
+};
+const MOVES = [
+  ['Wong', 142.3, 'DLC*WONG BENAVIDES LIMA', 'bbva', 'Supermercado', 'Hoy 9:38'],
+  ['Uber', 18.9, 'PAYU*UBER TRIP', 'bcp', 'Transporte', 'Hoy 8:12'],
+  ['Starbucks', 12.5, 'STARBUCKS LARCOMAR', 'scotiabank', 'Comida', 'Ayer 17:40'],
+  ['Inkafarma', 34.8, 'INKAFARMA SURCO 0412', 'interbank', 'Salud', 'Ayer 12:05'],
+  ['Netflix', 44.9, 'NETFLIX.COM 8665797172', 'bbva', 'Suscripciones', 'Lun 0:00'],
+];
+const deck = $('#deck'), suggest = $('#suggest'), grid = $('#grid'), hint = $('#classHint'), remember = $('#remember');
+let step = 0, busy = false;
+$('#prog').innerHTML = MOVES.map(() => '<i></i>').join('');
+function drawDeck() {
+  deck.innerHTML = MOVES.map(([n, v, raw, bank, , when]) => `<article class="mv"><header><img src="assets/logos/${bank}.webp" alt=""><div><b>${n}</b><span>${when}</span></div></header><strong>${money(v)}</strong><code>${raw}</code></article>`).join('');
+  paintStep();
+}
+function paintStep() {
+  const over = step >= MOVES.length;
+  [...deck.children].forEach((c, i) => {
+    c.classList.toggle('bye', i < step);
+    c.style.setProperty('--n', clamp(i - step, 0, 3));
+    c.setAttribute('aria-hidden', i !== step);
+  });
+  $$('#prog i').forEach((c, i) => c.classList.toggle('ok', i < step));
+  $('#bolts').textContent = step;
+  $('#classBody').hidden = over;
+  $('#done').hidden = !over;
+  if (over) return;
+  const cat = MOVES[step][4], [ic, c] = CATS[cat];
+  suggest.innerHTML = `<i class="ic" style="--c:${c}">${ico(ic)}</i>${cat}<span>sugerida</span>`;
+  suggest.dataset.cat = cat;
+  grid.innerHTML = Object.entries(CATS).filter(([k]) => k !== cat).slice(0, 8).map(([k, [i, col]]) => `<button type="button" data-cat="${k}"><i class="ic" style="--c:${col}">${ico(i)}</i>${k === 'Suscripciones' ? 'Suscrip.' : k === 'Supermercado' ? 'Súper' : k}</button>`).join('');
+}
+async function classify(cat, el) {
+  if (busy || step >= MOVES.length) return;
+  busy = true;
+  const [name] = MOVES[step], keep = remember.getAttribute('aria-checked') === 'true';
+  const focus = el.contains(document.activeElement);
+  step++;
+  paintStep();
+  const left = MOVES.length - step;
+  hint.textContent = !left ? 'Listo, todo quedó ordenado' : `${name} va a ${cat}${keep ? ' desde ahora' : ''} · ${left === 1 ? 'queda 1' : 'quedan ' + left}`;
+  scene?.setMood('celebrate', left ? 1100 : 2600);
+  if (!left) scene?.twirl();
+  if (focus) (left ? suggest : $('#again')).focus({ preventScroll: true });
+  await wait(320);
+  busy = false;
+}
+suggest.addEventListener('click', () => classify(suggest.dataset.cat, suggest));
+grid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) classify(b.dataset.cat, b); });
+remember.addEventListener('click', () => remember.setAttribute('aria-checked', remember.getAttribute('aria-checked') !== 'true'));
+$('#again').addEventListener('click', () => { step = 0; paintStep(); hint.textContent = 'Toca una categoría en el teléfono'; scene?.setMood('curious'); suggest.focus({ preventScroll: true }); });
+drawDeck();
+
+/* ---------- pantalla 3 · Metas ---------- */
+const spend = $('#spend'), days = $('#days');
+const PERIODS = [
+  { left: 'Te queda hoy', over: 'Te pasaste hoy', plan: 85, base: 0 },
+  { left: 'Te queda esta semana', over: 'Te pasaste esta semana', plan: 595, base: 72 },
+  { left: 'Te queda en diciembre', over: 'Te pasaste en diciembre', plan: 2635, base: 1805 },
+];
+const REDS = [5, 12, 18, 19];
+let period = 0;
+days.innerHTML = Array.from({ length: 28 }, (_, i) => `<i class="${i + 1 > 22 ? 'f' : i + 1 === 22 ? 'now' : REDS.includes(i + 1) ? 'r' : ''}">${i + 1}</i>`).join('');
+function goals() {
+  const v = +spend.value, p = PERIODS[period], used = p.base + v, left = p.plan - used, today = 85 - v;
+  spend.style.setProperty('--p', (v / 150) * 100 + '%');
+  $('#spendOut').textContent = 'S/ ' + v;
+  $('#goalLbl').textContent = left < 0 ? p.over : p.left;
+  $('#goalAmt').textContent = money(Math.abs(left), 0);
+  $('#goalSpent').textContent = 'Gastado ' + money(used, 0);
+  $('#goalPlan').textContent = 'Plan ' + money(p.plan, 0);
+  $('#goalBar').style.transform = `scaleX(${clamp(used / p.plan, 0, 1)})`;
+  const m = today < 0 ? 'angry' : today < 22 ? 'worried' : 'calm';
+  $('.goal').dataset.m = m;
+  $('#goalSay').textContent = { calm: 'Vas bien: hoy cierras en verde.', worried: 'Ojo, ya casi llegas a tu límite de hoy.', angry: `Hoy te pasas. Mañana te tocarían S/ ${Math.max(0, Math.round(85 + today / 9))}.` }[m];
+  const now = $('.now', days);
+  now.classList.toggle('r', today < 0);
+  $('#greenCount').textContent = `${21 - REDS.length + (today >= 0 ? 1 : 0)} de 22`;
+  if (shown === 3 && !atEnd) scene?.setMood(m === 'calm' && v < 30 ? 'happy' : m);
+}
+spend.addEventListener('input', goals);
+$('#seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const all = $$('#seg button');
+  period = all.indexOf(b);
+  all.forEach((x) => x.setAttribute('aria-pressed', x === b));
+  goals();
+});
+goals();
+
+/* ---------- pantalla 4 · Amigos ---------- */
+const PEOPLE = [['María', 'Tiene AlTanto', 'Yape', '#E3DAFB', '#53349F'], ['Diego', 'Tiene AlTanto', 'Plin', '#CFE6FF', '#134E8C'], ['Lucía', 'Por WhatsApp', 'Yape', '#FBD8C9', '#8E2E0E']];
+const debts = $('#debts'), debtHint = $('#debtHint');
+let owed = 180, owedShown = 180, raf = 0;
+function drawDebts() {
+  debts.innerHTML = PEOPLE.map(([n, s, , c, k]) => `<div class="li"><i class="ic" style="--c:${c};color:${k}">${n.slice(0, 2).toUpperCase()}</i><div><b>${n} · S/ 60</b><span>${s}</span></div><button class="act" type="button" data-s="0" aria-label="Recordar a ${n}">Recordar</button></div>`).join('');
+}
+function countOwed() {
+  cancelAnimationFrame(raf);
+  const from = owedShown, t0 = performance.now(), dur = reduced ? 1 : 700;
+  const tick = (now) => {
+    const x = clamp((now - t0) / dur, 0, 1);
+    owedShown = mix(from, owed, 1 - (1 - x) ** 3);
+    const [a, b] = owedShown.toFixed(2).split('.');
+    $('#owed').innerHTML = `S/ ${a}<small>.${b}</small>`;
+    if (x < 1) raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+debts.addEventListener('click', async (e) => {
+  const b = e.target.closest('.act'); if (!b || b.dataset.s !== '0') return;
+  const row = b.closest('.li'), [n, , via] = PEOPLE[[...debts.children].indexOf(row)];
+  b.dataset.s = 1; b.textContent = 'Avisado'; b.setAttribute('aria-label', `${n}: avisado`);
+  debtHint.textContent = `Le recordamos a ${n}`;
+  scene?.setMood('curious', 1100);
+  await wait(1200);
+  if (!row.isConnected) return;
+  b.dataset.s = 2; b.textContent = 'Pagado'; b.setAttribute('aria-label', `${n}: pagado`);
+  $('span', row).textContent = `Te pagó por ${via}`;
+  owed -= 60; countOwed();
+  debtHint.textContent = owed ? `${n} te pagó S/ 60` : 'Todos te devolvieron';
+  const joy = () => { if (shown === 4) scene?.setMood('celebrate', owed ? 1100 : 2600); };
+  scene ? scene.payCoin(joy) : joy();
+  if (!owed) $('#debtAgain').hidden = false;
+});
+$('#debtAgain').addEventListener('click', (e) => { owed = 180; drawDebts(); countOwed(); e.currentTarget.hidden = true; debtHint.textContent = 'Toca «Recordar» en el teléfono'; });
+drawDebts();
+
+/* ---------- mirada, inclinación y toque a Tito ---------- */
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let lastMove = 0;
+addEventListener('pointermove', (e) => {
+  if (!scene || e.pointerType !== 'mouse') return;
+  lastMove = performance.now();
+  const box = (atEnd ? endStage : stage).getBoundingClientRect();
+  scene.lookAt(clamp(((e.clientX - box.left) / box.width) * 2 - 1, -1, 1), clamp(((e.clientY - box.top) / box.height) * 2 - 1, -1, 1), e.target.closest?.('#screen') ? 1 : 0);
+}, { passive: true });
+setInterval(() => {                                // sin mouse, Tito mira la app o a quien lo visita
+  if (!scene || document.hidden || performance.now() - lastMove < 2500) return;
+  const toPhone = !atEnd && shown > 0 && Math.random() < .6;
+  const side = mobile ? .35 : shown === 3 ? .7 : -.7;
+  scene.lookAt(toPhone ? side : (Math.random() - .5) * .8, toPhone ? (mobile ? -.7 : 0) : (Math.random() - .5) * .4, 1);
+}, 1800);
+const POKES = ['celebrate', 'surprised', 'happy'];
+let pokes = 0;
+stage.addEventListener('click', (e) => {
+  if (!scene || e.target.closest('button,a,input,label')) return;
+  const b = stage.getBoundingClientRect();
+  if (!scene.hitTito(e.clientX - b.left, e.clientY - b.top)) return;
+  scene.setMood(POKES[pokes++ % POKES.length], 1300);
+  if (pokes % 3 === 0) scene.twirl();
+});
+if (fine) stage.addEventListener('pointermove', (e) => {
+  if (!scene || e.target.closest('button,a,input')) return;
+  const b = stage.getBoundingClientRect();
+  stage.style.cursor = scene.hitTito(e.clientX - b.left, e.clientY - b.top) ? 'pointer' : '';
+}, { passive: true });
+
+/* ---------- cierre: el mismo lienzo se muda al final ---------- */
+function endPose() {
+  const w = endStage.clientWidth, h = endStage.clientHeight;
+  if (mobile) {
+    const row = $('.end-copy .row-btn'), lead = $('.end-copy .lead'), top = lead.offsetTop + lead.offsetHeight, foot = row.offsetTop - 22;
+    return { w, h, tito: { x: w / 2, y: foot, h: clamp(foot - top - 58, 150, w * .86), ry: 0, z: 0 } };
+  }
+  return { w, h, tito: { x: w * .79, y: h * .94, h: Math.min(h * .72, w * .4), ry: -.16, z: 0 } };
+}
+function endGlow({ x, y, h }) {
+  endStage.style.setProperty('--ex', x + 'px'); endStage.style.setProperty('--ey', y - h * .47 + 'px'); endStage.style.setProperty('--ed', h * 1.42 + 'px');
+}
+function toEnd(on) {
+  if (on === atEnd) return;
+  atEnd = on;
+  (on ? endStage : stage).append(poster, canvas);
+  veil();
+  if (on) {
+    const p = endPose();
+    endGlow(p.tito);
+    if (scene) {
+      scene.resize(p.w, p.h); scene.snap(); scene.setPose(null, p.tito); scene.step(.001); scene.setMood('wave'); scene.rainCoins(9);
+    } else poster.style.transform = `translate(${p.tito.x - p.tito.h * .44}px,${p.tito.y - p.tito.h}px) scale(${p.tito.h / 817})`;
+  } else {
+    if (scene) { scene.resize(W, H); scene.snap(); }
+    active = shown = -1;
+    onScroll(true);
+  }
+}
+endSec.addEventListener('click', (e) => {
+  if (e.target.closest('a') || !scene) return;
+  scene.setMood('celebrate', 1300); scene.rainCoins(8);
+});
+let seeStory = true, seeEnd = false;
+const io = new IntersectionObserver((es) => {
+  es.forEach((e) => { if (e.target === story) seeStory = e.isIntersecting; else seeEnd = e.isIntersecting; });
+  if (seeEnd !== seeStory) toEnd(seeEnd);
+  scene?.run(seeStory || seeEnd);
+});
+io.observe(story); io.observe(endSec);
+
+/* ---------- bancos: monedas con física ---------- */
+(function pit() {
+  const box = $('#pit'), names = ['bcp', 'bbva', 'interbank', 'yape', 'plin', 'scotiabank', 'pichincha', 'falabella', 'efectiva', 'compartamos'];
+  const make = (n) => { const i = new Image(); i.src = `assets/logos/${n}.webp`; i.alt = ''; i.draggable = false; box.append(i); return i; };
+  if (reduced) { box.classList.add('still'); names.forEach(make); return; }
+  let bw = 0, bh = 0, on = false, balls = [], awake = 0;
+  const mouse = { x: -999, y: -999, vx: 0, vy: 0 };
+  const size = () => {
+    bw = box.clientWidth; bh = box.clientHeight;
+    const count = bw < 600 ? 14 : 20, R = Math.sqrt((bw * bh * .36) / (count * Math.PI));
+    if (balls.length !== count) {
+      box.textContent = '';
+      balls = Array.from({ length: count }, (_, i) => ({ el: make(names[i % names.length]), k: .74 + ((i * 37) % 50) / 100, x: bw * ((i * .618) % 1), y: -120 - i * 74, vx: 0, vy: 0, a: 0, va: 0 }));
+    }
+    balls.forEach((b) => { b.r = Math.min(R * b.k, 92); b.el.style.width = b.el.style.height = b.r * 2 + 'px'; });
+    wake();
+  };
+  const wake = () => { awake = 240; if (on && !box.busy) { box.busy = true; requestAnimationFrame(tick); } };
+  function tick() {
+    if (!on || awake <= 0) { box.busy = false; return; }
+    let energy = 0;
+    for (let s = 0; s < 2; s++) {
+      for (const b of balls) {
+        b.vy += .42; b.x += b.vx * .5; b.y += b.vy * .5;
+        const dx = b.x - mouse.x, dy = b.y - mouse.y, d = Math.hypot(dx, dy) || 1, reach = b.r + 26;
+        if (d < reach) { b.vx += (dx / d) * 1.5 + mouse.vx * .1; b.vy += (dy / d) * 1.5 + mouse.vy * .1; }
+        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * .45; }
+        if (b.x > bw - b.r) { b.x = bw - b.r; b.vx = -Math.abs(b.vx) * .45; }
+        if (b.y > bh - b.r - 6) { b.y = bh - b.r - 6; b.vy *= -.38; b.vx *= .97; b.va = b.vx / b.r; }
+      }
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, m = a.r + b.r;
+        if (d >= m) continue;
+        const nx = dx / d, ny = dy / d, p = (m - d) * .5, v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+        if (v < 0) { const q = v * .68; a.vx += nx * q; a.vy += ny * q; b.vx -= nx * q; b.vy -= ny * q; }
+      }
+    }
+    for (const b of balls) {
+      b.vx = clamp(b.vx * .992, -26, 26); b.vy = clamp(b.vy * .996, -30, 30); b.va *= .97; b.a += b.va;
+      energy += Math.abs(b.vx) + Math.abs(b.vy);
+      b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px) rotate(${b.a}rad)`;
+    }
+    mouse.vx *= .8; mouse.vy *= .8;
+    awake = energy > balls.length * .9 ? 90 : awake - 1;
+    requestAnimationFrame(tick);
+  }
+  box.addEventListener('pointermove', (e) => { const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; mouse.vx = clamp(x - mouse.x, -20, 20); mouse.vy = clamp(y - mouse.y, -20, 20); mouse.x = x; mouse.y = y; wake(); });
+  const off = () => { mouse.x = mouse.y = -999; };
+  box.addEventListener('pointerleave', off); box.addEventListener('pointercancel', off);
+  box.addEventListener('pointerdown', (e) => {
+    const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    balls.forEach((b) => { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy) || 1, f = Math.max(0, 1 - d / 260); b.vx += (dx / d) * f * 16; b.vy += (dy / d) * f * 10 - f * 16; });
+    if (e.pointerType !== 'mouse') setTimeout(off, 60);
+    wake();
+  });
+  new ResizeObserver(size).observe(box);
+  new IntersectionObserver(([e]) => { on = e.isIntersecting; wake(); }, { threshold: .15 }).observe(box);
+})();
+
+/* ---------- privacidad: tu correo contra lo que ve AlTanto ---------- */
+(function inbox() {
+  const rows = [
+    ['A', '#7A6BE0', 'Aerolínea', 'Tu check-in ya está abierto'],
+    ['bbva', '', 'BBVA', 'Consumo con tu tarjeta de débito', 'S/ 142.30'],
+    ['M', '#CF4257', 'Mamá', 'Fotos del almuerzo del domingo'],
+    ['yape', '', 'Yape', 'Te yapearon', 'S/ 60.00'],
+    ['T', '#0F8586', 'Trabajo', 'Acta de la reunión de equipo'],
+    ['interbank', '', 'Interbank', 'Compra en Inkafarma', 'S/ 34.80'],
+    ['C', '#94714F', 'Clínica', 'Resultados de tus exámenes'],
+  ];
+  const list = $('#inbox'), seg = $('#inboxSeg');
+  list.innerHTML = rows.map(([k, c, a, b, v]) => `<li class="${v ? 'bk' : ''}">${v ? `<img src="assets/logos/${k}.webp" alt="">` : `<i style="--c:${c}">${k}</i>`}<div><b>${a}</b><span>${b}</span></div>${v ? `<em>${v}</em>` : ''}</li>`).join('');
+  const show = (seen) => {
+    list.classList.toggle('seen', seen);
+    $$('li:not(.bk)', list).forEach((li) => li.setAttribute('aria-hidden', seen));
+    $$('button', seg).forEach((b, i) => b.setAttribute('aria-pressed', !!i === seen));
+  };
+  let touched = false;
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { touched = true; show(b === seg.lastElementChild); } });
+  const once = new IntersectionObserver(([e]) => { if (e.isIntersecting) { once.disconnect(); setTimeout(() => touched || show(true), 1100); } }, { threshold: .6 });
+  once.observe(list);
+})();
+
+/* ---------- arranque ---------- */
+function relayout() {
+  layout();
+  if (atEnd) { const p = endPose(); endGlow(p.tito); scene?.resize(p.w, p.h); scene?.setPose(null, p.tito); }
+  else scene?.resize(W, H);
+  onScroll(true);
+  veil();
+}
+/* los enlaces #seccion se resuelven cuando los capítulos ya tienen su sitio */
+let userMoved = false;
+['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((n) => addEventListener(n, () => { userMoved = true; }, { once: true, passive: true }));
+function toHash() {
+  const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (el && !userMoved) el.scrollIntoView({ behavior: 'instant' });
+}
+/* mientras baja el 3D se ve la versión 2D completa, en las mismas posiciones */
+stage.classList.add('flat'); screen.classList.add('show');
+readColors(); paintTheme(); relayout(); toHash();
+addEventListener('scroll', () => onScroll(), { passive: true });
+new ResizeObserver(relayout).observe(stage);
+document.fonts?.ready.then(() => { relayout(); toHash(); });
+
+async function boot() {
+  try {
+    const { createScene } = await import('./scene.js');
+    const s = await createScene({
+      canvas, reduced,
+      onScreen(css) { screen.classList.toggle('show', !!css); if (css) screen.style.transform = css; },
+    });
+    scene = s;
+    stage.classList.remove('flat');
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); goFlat(); });
+    relayout();
+    scene.snap();
+    const i = active; active = -1; enter(Math.max(0, i)); veil();
+    scene.step(.016);
+    root.classList.add('ready');
+    scene.run(seeStory || seeEnd);
+    if (new URLSearchParams(location.search).has('debug')) window.__scene = scene;
+  } catch (err) {
+    console.warn('AlTanto: sin 3D, se muestra la versión 2D.', err);
+    goFlat();
+  }
+}
+function goFlat() {
+  scene?.run(false); scene = null;
+  root.classList.remove('ready');
+  stage.classList.add('flat'); endStage.classList.add('flat');
+  screen.classList.add('show');
+  onScroll(true);
+}
+boot();

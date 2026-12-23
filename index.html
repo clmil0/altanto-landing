@@ -2,375 +2,229 @@
 <html lang="es-PE">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AlTanto — Tu banco te escribe. AlTanto lo anota.</title>
-<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu iPhone. Tino lo clasifica, Metas ordena tu mes y tú solo miras cómo va.">
+<meta name="description" content="AlTanto lee los correos de tu banco y anota cada consumo, Yape y Plin en tu celular. Tito lo clasifica, Metas ordena tu mes y tú solo miras cómo va.">
+<link rel="canonical" href="https://altanto.com.pe/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://altanto.com.pe/">
 <meta property="og:title" content="AlTanto — Tu banco te escribe. AlTanto lo anota.">
 <meta property="og:description" content="Cada consumo, Yape y Plin llega a tu correo. AlTanto lo lee, le pone categoría y te avisa.">
-<meta property="og:image" content="assets/icon-512.png">
+<meta property="og:image" content="https://altanto.com.pe/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="theme-color" content="#F4D9C6">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<meta name="theme-color" content="#F6D3BD">
+<link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/landing.css">
 <script>
-  (function(){try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();
+  (function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')d.dataset.theme=t;}catch(e){}})();
 </script>
-<style>
-:root,[data-theme="light"]{--bg:#F0ECE4;--veil:#F4D9C6;--veil2:#F2E3D6;--card:#fff;--card2:#F6F2EA;--ink:#3A1E12;--fill:#3A1E12;--on-fill:#fff;--face:#3A1E12;--muted:#6F6A62;--faint:#8A847A;--soft:#FBE4DA;--link:#B23A15;--accent:#D6451B;--wash:rgba(23,23,26,.08);--line:rgba(23,23,26,.07);--track:#E5E0D7;--shadow:rgba(60,40,20,.08);--pos:#2E6B52;--posbg:#DCEFE3;--warn:#9A6B0B;--warnbg:#FBEFD3}
-[data-theme="dark"]{--bg:#121110;--veil:#241812;--veil2:#1A1411;--card:#2C2926;--card2:#221F1D;--ink:#F2EEE7;--fill:#FF8A65;--on-fill:#17171A;--face:#542C1D;--muted:#A8A299;--faint:#7E7970;--soft:rgba(255,138,101,.16);--link:#FF8A65;--accent:#FF8A65;--wash:rgba(255,255,255,.09);--line:rgba(255,240,225,.10);--track:#3A3633;--shadow:rgba(0,0,0,.45);--pos:#7FD3A8;--posbg:rgba(127,214,164,.16);--warn:#E8B44A;--warnbg:rgba(232,180,74,.16)}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden;font-family:Outfit,system-ui,sans-serif;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
-a{color:var(--link);text-decoration:none}
-a:hover{color:var(--ink)}
-img{display:block}
-button{font:inherit}
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){z-index:2}
-
-@keyframes mq{to{transform:translateX(-50%)}}
-@keyframes bob{50%{transform:translateY(-10px)}}
-@keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(3.2);opacity:0}}
-@keyframes stackCycle{0%{transform:translateY(-50px) scale(1.03);opacity:0;z-index:6}3%{transform:translateY(0) scale(1);opacity:1;z-index:5}20%{transform:translateY(0) scale(1);opacity:1;z-index:5}23%{transform:translateY(88px) scale(.96);opacity:.75;z-index:4}40%{transform:translateY(88px) scale(.96);opacity:.75;z-index:4}43%{transform:translateY(168px) scale(.92);opacity:.5;z-index:3}60%{transform:translateY(168px) scale(.92);opacity:.5;z-index:3}63%{transform:translateY(230px) scale(.88);opacity:0;z-index:2}100%{transform:translateY(-50px) scale(1.03);opacity:0;z-index:6}}
-@keyframes fillIn{from{width:0}}
-@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation:none!important}}
-
-.px{padding-left:clamp(20px,5vw,56px);padding-right:clamp(20px,5vw,56px)}
-.pill{display:inline-flex;align-items:center;border-radius:99px;font-weight:600;cursor:pointer;transition:transform 100ms ease-out;white-space:nowrap}
-.pill:active{transform:scale(.97)}
-.pill-fill{background:var(--fill);color:var(--on-fill)}
-.pill-fill:hover{color:var(--on-fill)}
-.pill-wash{background:var(--wash);color:var(--ink)}
-.pill-wash:hover{color:var(--ink)}
-.eyebrow{font-size:15px;font-weight:500;color:var(--link)}
-.h2{margin:0;font-size:clamp(34px,6vw,54px);line-height:1.04;letter-spacing:-.033em;font-weight:500;text-wrap:balance}
-.lead{margin:0;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:pretty}
-.card{background:var(--card);box-shadow:0 8px 24px var(--shadow)}
-.dot{border-radius:50%;display:grid;place-items:center;flex:none}
-.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(32px,5vw,64px);align-items:center}
-.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
-.row .t{font-size:16px;font-weight:500}
-.row .s{font-size:13px;color:var(--faint)}
-.badge{flex:none;font-size:12.5px;font-weight:600;height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:99px}
-.tab{font-variant-numeric:tabular-nums}
-
-/* header */
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px;background:var(--veil);color:var(--ink)}
-.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
-.brand:hover{color:var(--ink)}
-.brand img{width:38px;height:38px;border-radius:50%;background:#fff;object-fit:cover}
-.nav{display:flex;gap:30px;white-space:nowrap;font-size:15px;font-weight:500}
-.nav a{color:var(--muted)}
-.nav a:hover{color:var(--ink)}
-@media (max-width:860px){.nav{display:none}}
-.theme-btn{width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font-size:18px;background:var(--wash);color:var(--ink);transition:transform 100ms ease-out}
-.theme-btn:active{transform:scale(.92)}
-
-/* hero */
-.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px;align-items:center;padding-top:clamp(28px,5vw,56px);padding-bottom:80px;background:linear-gradient(180deg,var(--veil) 0%,var(--veil2) 45%,var(--bg) 100%)}
-.chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:99px;background:var(--soft);color:var(--link);font-size:14px;font-weight:500}
-.ping{position:relative;width:8px;height:8px;border-radius:50%;background:#D6451B}
-.ping::after{content:"";position:absolute;inset:0;border-radius:50%;background:#D6451B;animation:pulse 1.8s ease-out infinite}
-.hero h1{margin:0;font-size:clamp(44px,9vw,84px);line-height:.98;letter-spacing:-.035em;font-weight:500;text-wrap:balance}
-.logos{display:flex}
-.logos img{width:30px;height:30px;border-radius:50%;border:2px solid #F0ECE4;object-fit:cover;background:#fff}
-.logos img+img{margin-left:-8px}
-.stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:clamp(400px,60vw,520px)}
-.notif{position:absolute;left:0;right:0;top:0;transform-origin:50% 0;animation:stackCycle 16s cubic-bezier(.32,.72,0,1) infinite both}
-.notif>div{display:flex;gap:12px;align-items:flex-start;border-radius:24px;padding:14px 16px;background:var(--card);color:var(--ink);box-shadow:0 14px 34px var(--shadow)}
-.notif img{width:40px;height:40px;border-radius:11px;background:#fff;object-fit:cover;flex:none}
-.float{position:absolute;z-index:12;white-space:nowrap;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:12px 16px 12px 12px;box-shadow:0 14px 30px var(--shadow);font-size:14px;font-weight:500;animation:bob 6s ease-in-out infinite}
-.float .dot{width:30px;height:30px;color:#fff}
-
-/* marquee */
-.mq-wrap{width:100%;overflow:hidden;position:relative;padding:10px 0 16px}
-.mq-wrap::before,.mq-wrap::after{content:"";position:absolute;top:0;bottom:0;width:120px;z-index:1}
-.mq-wrap::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
-.mq-wrap::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
-.mq{display:flex;gap:10px;width:max-content;animation:mq 40s linear infinite;will-change:transform}
-.mq span{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 6px;border-radius:99px;background:var(--card);box-shadow:0 6px 16px var(--shadow);font-size:15px;font-weight:500}
-.mq img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#fff}
-
-/* steps */
-.step{border-radius:28px;padding:28px 28px 30px;display:flex;flex-direction:column;gap:14px}
-.step-n{font-size:54px;font-weight:500;letter-spacing:-2px;line-height:.95;font-variant-numeric:tabular-nums}
-.step .dot{width:52px;height:52px;font-size:24px}
-.step h3{margin:14px 0 0;font-size:23px;font-weight:500;letter-spacing:-.5px}
-.step p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
-
-/* tino demo */
-.demo{position:relative;background:var(--card2);border-radius:30px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(60,40,20,.25)}
-.cats{display:flex;flex-wrap:wrap;gap:8px}
-.cat{transition:transform 100ms ease-out,background-color 200ms,color 200ms;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 5px;border-radius:99px;border:0;cursor:pointer;font-size:15px;font-weight:500;background:var(--card);color:var(--ink);box-shadow:0 4px 12px var(--shadow)}
-.cat:active{transform:scale(.95)}
-.cat .dot{width:30px;height:30px;color:#fff;font-size:14px}
-.cat[aria-pressed="true"]{background:var(--fill);color:var(--on-fill);box-shadow:none}
-.opt{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 0}
-.opt .t{font-size:15px;font-weight:500}
-.opt .s{font-size:12.5px;letter-spacing:.01em;color:var(--muted)}
-.sw{width:50px;height:30px;border-radius:99px;display:flex;align-items:center;padding:2px;flex:none;transition:background-color 250ms;background:var(--wash)}
-.sw i{width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform 380ms cubic-bezier(.32,.72,0,1)}
-.opt[aria-checked="true"] .sw{background:var(--fill)}
-.opt[aria-checked="true"] .sw i{transform:translateX(20px)}
-.assign{transition:transform 100ms ease-out;height:52px;border-radius:99px;border:0;cursor:pointer;font-size:16px;font-weight:600;background:var(--fill);color:var(--on-fill)}
-.assign:active{transform:scale(.97)}
-.toast{position:absolute;left:22px;right:22px;bottom:22px;height:52px;display:flex;align-items:center;gap:10px;background:var(--posbg);color:#1F6640;border-radius:99px;padding:0 10px 0 18px;font-size:14.5px;font-weight:500;transform-origin:50% 100%;transition:opacity 220ms ease-out,transform 420ms cubic-bezier(.32,.72,0,1),filter 260ms ease-out;opacity:0;transform:translateY(6px) scale(.94);filter:blur(6px);pointer-events:none}
-[data-theme="dark"] .toast{color:var(--pos)}
-.toast.on{opacity:1;transform:none;filter:none;pointer-events:auto}
-.toast button{flex:none;height:36px;padding:0 14px;border-radius:99px;background:var(--card);border:0;font-weight:600;color:#14301F;cursor:pointer;transition:transform 100ms ease-out}
-[data-theme="dark"] .toast button{color:var(--ink)}
-.toast button:active{transform:scale(.95)}
-
-/* metas */
-.bar{width:0;height:100%;border-radius:99px;animation:fillIn 1.2s cubic-bezier(.32,.72,0,1) .8s both}
-.trust{border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px}
-.trust .dot{width:40px;height:40px;background:#2F5D50;color:#fff;font-size:18px}
-.trust b{font-size:17px;font-weight:500}
-.trust span:last-child{font-size:14px;line-height:1.5;color:var(--muted)}
-
-footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding-top:26px;padding-bottom:40px;border-top:.5px solid var(--line);font-size:14px;color:var(--faint)}
-</style>
+<script type="module" src="assets/landing.js"></script>
 </head>
 <body>
 
-<header class="px">
-  <a class="brand" href="#top" aria-label="AlTanto, inicio"><img src="assets/penguin.png" alt="">AlTanto</a>
-  <nav class="nav" aria-label="Secciones"><a href="#como">Cómo funciona</a><a href="#tino">Tino</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#privacidad">Privacidad</a></nav>
-  <div style="display:flex;align-items:center;gap:10px">
-    <button class="theme-btn" id="themeBtn" type="button" aria-label="Cambiar a tema oscuro"><i class="ph-fill ph-moon"></i></button>
-    <a class="pill pill-fill" href="#descargar" style="height:42px;padding:0 20px;font-size:15px">Descargar</a>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="top" id="top" data-tone="ink">
+  <a class="brand" href="#inicio" aria-label="AlTanto, inicio"><img src="assets/icon-192.png" alt="" width="38" height="38">AlTanto</a>
+  <nav class="nav" aria-label="Secciones">
+    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#privacidad">Privacidad</a>
+  </nav>
+  <div class="top-end">
+    <button class="round" id="themeBtn" type="button" aria-label="Cambiar a tema oscuro"><svg><use href="assets/icons.svg#moon"/></svg></button>
+    <button class="round menu-btn" id="menuBtn" type="button" aria-label="Abrir menú" aria-haspopup="dialog"><svg><use href="assets/icons.svg#list"/></svg></button>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero px">
-    <div style="display:flex;flex-direction:column;gap:26px">
-      <span class="chip"><span class="ping"></span>Para iPhone · Hecha en Perú</span>
-      <h1>Tu banco te escribe. <span style="color:var(--accent)">AlTanto lo anota.</span></h1>
-      <p style="margin:0;font-size:clamp(17px,2.2vw,20px);line-height:1.5;color:var(--muted);max-width:30em;text-wrap:pretty">Cada consumo, Yape y Plin llega a tu correo. AlTanto lo lee, le pone categoría y te avisa. Tú solo miras cómo va tu mes.</p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <a class="pill pill-fill" href="#descargar" style="gap:8px;height:54px;padding:0 26px;font-size:16px"><i class="ph-fill ph-apple-logo" style="font-size:19px"></i>Descargar en App Store</a>
-        <a class="pill pill-wash" href="#como" style="height:54px;padding:0 24px;font-size:16px">Ver cómo funciona</a>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--faint)">
-        <div class="logos"><img src="assets/bcp.jpg" alt="BCP"><img src="assets/bbva.png" alt="BBVA"><img src="assets/interbank.png" alt="Interbank"><img src="assets/yape.png" alt="Yape"><img src="assets/plin.png" alt="Plin"></div>
-        <span>Lee 8 bancos, Yape y Plin</span>
+<dialog class="menu" id="menu" aria-label="Menú">
+  <button class="round" id="menuClose" type="button" aria-label="Cerrar menú"><svg><use href="assets/icons.svg#x"/></svg></button>
+  <nav aria-label="Menú">
+    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#bancos">Bancos</a><a href="#privacidad">Privacidad</a>
+  </nav>
+</dialog>
+
+<main id="contenido">
+
+<!-- ============ historia: el teléfono y Tito acompañan el scroll ============ -->
+<section class="story" id="story" aria-label="Cómo funciona AlTanto">
+  <span class="anchor" id="inicio" data-ch="0"></span>
+  <span class="anchor" id="como" data-ch="1"></span>
+  <span class="anchor" id="tito" data-ch="2"></span>
+  <span class="anchor" id="metas" data-ch="3"></span>
+  <span class="anchor" id="amigos" data-ch="4"></span>
+
+  <i class="probe" id="probe" aria-hidden="true"></i>
+  <div class="stage" id="stage">
+    <div class="wipe" id="wipe" aria-hidden="true"></div>
+    <div class="halo" id="halo" aria-hidden="true"></div>
+
+    <div class="panel hero on" data-i="0">
+      <h1><span class="ln"><span>Tu banco</span> <span>te escribe.</span></span> <span class="ln accent"><span>AlTanto</span> <span>lo anota.</span></span></h1>
+      <div class="hero-copy">
+        <p class="lead">Cada consumo, Yape y Plin llega a tu correo. AlTanto lo lee, le pone categoría y te avisa.</p>
+        <div class="row-btn">
+          <a class="btn btn-ink" data-store="ios" href="#descargar" aria-label="Descargar en App Store"><svg><use href="assets/icons.svg#apple-logo"/></svg>App Store</a>
+          <a class="btn btn-ink" data-store="android" href="#descargar" aria-label="Descargar en Google Play"><svg><use href="assets/icons.svg#android-logo"/></svg>Google Play</a>
+        </div>
       </div>
     </div>
 
-    <div class="stage" aria-hidden="true">
-      <div style="position:absolute;inset:40px 0;border-radius:40px;background:radial-gradient(60% 60% at 50% 45%,var(--soft),transparent 70%)"></div>
-      <div style="position:relative;width:100%;max-width:440px"><div style="position:relative;height:260px" id="stack"></div></div>
-      <div class="float" style="left:0;bottom:40px"><span class="dot" style="background:#D6451B"><i class="ph-fill ph-lightning"></i></span>Tino lo clasificó</div>
-      <div class="float" style="right:0;top:10px;animation-delay:-3s"><span class="dot" style="background:#2F5D50"><i class="ph-fill ph-check"></i></span>Sin escribir nada</div>
+    <div class="panel" data-i="1">
+      <h2>Llega el correo del banco. Tú no anotas nada.</h2>
+      <div class="sub">
+        <p class="lead">Conectas Gmail u Outlook una sola vez. <span class="more">Desde ahí, cada aviso se vuelve un movimiento.</span></p>
+        <div class="dock bare"><button class="btn btn-ink" id="mailBtn" type="button"><svg><use href="assets/icons.svg#paper-plane-tilt"/></svg>Enviar un correo</button></div>
+      </div>
     </div>
-  </section>
 
-  <section class="px" style="padding-top:20px;padding-bottom:90px;display:flex;flex-direction:column;gap:22px;align-items:center">
-    <span style="font-size:15px;color:var(--faint)">Lee los correos de</span>
-    <div class="mq-wrap"><div class="mq" id="mq"></div></div>
-  </section>
+    <div class="panel light" data-i="2">
+      <h2>Tito ordena. Tú solo confirmas.</h2>
+      <div class="sub">
+        <p class="lead">Lee «PAYU*UBER TRIP» y entiende Uber. <span class="more">Confirmas una vez y ya lo recuerda.</span></p>
+        <div class="dock"><p id="classHint" aria-live="polite">Toca una categoría en el teléfono</p></div>
+      </div>
+    </div>
 
-  <section id="como" class="px" style="padding-bottom:clamp(64px,9vw,100px);display:flex;flex-direction:column;gap:40px">
-    <h2 class="h2" style="max-width:14em">Conectas tu correo una vez. <span style="color:var(--faint)">Lo demás pasa solo.</span></h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px">
-      <div class="card step">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">1</span></div><span class="dot" style="background:var(--fill);color:var(--on-fill)"><i class="ph-fill ph-envelope-simple-open"></i></span></div>
-        <h3>Conecta Gmail u Outlook</h3>
-        <p>En modo lectura, y solo busca los correos de tus bancos y billeteras. Puedes sumar varias cuentas.</p>
-      </div>
-      <div class="card step">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">2</span></div><span class="dot" style="background:#D6451B;color:#fff"><i class="ph-fill ph-tag"></i></span></div>
-        <h3>Tino le pone categoría</h3>
-        <p>Lee «PAYU*UBER TRIP» y escribe «Uber». Si no está seguro, te pregunta una sola vez.</p>
-      </div>
-      <div class="card step">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--link)">Paso</span><span class="step-n">3</span></div><span class="dot" style="background:#2F5D50;color:#fff"><i class="ph-fill ph-bell-ringing"></i></span></div>
-        <h3>Te avisa y listo</h3>
-        <p>Un aviso te dice dónde quedó cada gasto. A las 22:00, cómo cerró tu día.</p>
+    <div class="panel light right" data-i="3">
+      <h2>Sabes cuánto puedes gastar hoy.</h2>
+      <div class="sub">
+        <p class="lead">Tus pagos fijos ya están apartados. <span class="more">Mueve tu gasto y mira a Tito.</span></p>
+        <div class="dock slider">
+          <label for="spend">Gasto de hoy</label><output id="spendOut" for="spend">S/ 37</output>
+          <input id="spend" type="range" min="0" max="150" step="1" value="37">
+        </div>
       </div>
     </div>
-  </section>
 
-  <section id="tino" class="px split" style="padding-bottom:clamp(64px,9vw,100px)">
-    <div style="display:flex;flex-direction:column;gap:20px">
-      <span class="eyebrow">Tino</span>
-      <h2 class="h2">Clasificas una vez. Lo que venga, ya llega ordenado.</h2>
-      <p class="lead">Elige la categoría y decide si vale para lo que llegue y para lo que tenías pendiente. Si te equivocas, deshaces.</p>
-    </div>
-    <div class="demo">
-      <div class="card" style="border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500"><img src="assets/bbva.png" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover">BBVA · Procesos<span style="margin-left:auto;font-size:12px;color:var(--faint);font-weight:400">hace 1 min</span></div>
-        <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;letter-spacing:.01em;line-height:1.6;color:var(--muted)">Comercio: <b style="color:var(--ink);background:var(--soft);padding:1px 5px;border-radius:6px">DLC*WONG BENAVIDES LIMA</b><br>Monto: <b style="color:var(--ink)">S/ 142.30</b></div>
+    <div class="panel" data-i="4">
+      <h2>Pagaste tú. Que te devuelvan.</h2>
+      <div class="sub">
+        <p class="lead">Con app o sin app, AlTanto les recuerda. <span class="more">Repartes la cuenta y él lleva los saldos.</span></p>
+        <div class="dock"><p id="debtHint" aria-live="polite">Toca «Recordar» en el teléfono</p></div>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:4px 4px 0"><span class="dot" style="width:46px;height:46px;background:var(--link);color:#fff;font-size:19px;font-weight:600">W</span><div style="flex:1"><div style="font-size:20px;font-weight:500;letter-spacing:-.4px">Wong</div><div style="font-size:13px;color:var(--muted)">BBVA Débito · hoy, 9:38</div></div><span class="tab" style="font-size:22px;font-weight:500;letter-spacing:-.6px;white-space:nowrap;flex:none">S/ 142.30</span></div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0"><span style="font-size:17px;font-weight:500">Categoría</span><span style="font-size:13px;color:var(--muted)">Tino sugiere Supermercado</span></div>
-      <div class="cats" id="cats" role="group" aria-label="Categoría"></div>
-      <div class="card" style="border-radius:24px;padding:4px 16px">
-        <button class="opt" id="ruleOpt" type="button" role="switch" aria-checked="true"><div style="flex:1"><div class="t">Los que lleguen</div><div class="s">Lo próximo de Wong entra ya clasificado</div></div><span class="sw"><i></i></span></button>
-        <div style="height:.5px;background:var(--wash)"></div>
-        <button class="opt" id="prevOpt" type="button" role="switch" aria-checked="false"><div style="flex:1"><div class="t">Los anteriores</div><div class="s">Ordena también 3 pendientes de Wong</div></div><span class="sw"><i></i></span></button>
-      </div>
-      <button class="assign" id="assign" type="button">Asignar a Supermercado</button>
-      <div class="toast" id="toast" role="status" aria-live="polite"><i class="ph-fill ph-check-circle" style="font-size:19px;flex:none"></i><span id="toastTxt" style="flex:1;min-width:0"></span><button id="undo" type="button" tabindex="-1">Deshacer</button></div>
     </div>
-  </section>
 
-  <section id="metas" class="px" style="padding-bottom:clamp(64px,9vw,110px);display:flex;flex-direction:column;gap:40px">
-    <div class="split" style="align-items:end">
-      <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">Metas y Recurrentes</span><h2 class="h2">Sabes cuánto puedes gastar hoy.</h2></div>
-      <p class="lead" style="max-width:30em">«Ordenar mi mes» aparta tus pagos fijos y reparte el resto en días. Lo que se cobra cada mes lo ves venir antes de que llegue.</p>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:stretch">
-      <div style="background:var(--face);color:#fff;border-radius:30px;padding:32px;display:flex;flex-direction:column;gap:28px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:500">Metas</span><span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;background:rgba(127,211,168,.16);color:#7FD3A8;font-size:13px;font-weight:600"><span style="width:7px;height:7px;border-radius:50%;background:#7FD3A8"></span>14 días en verde</span></div>
-        <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;color:rgba(255,255,255,.65)">Puedes gastar hoy</span><span class="tab" style="font-size:clamp(48px,9vw,64px);font-weight:500;letter-spacing:-.035em;line-height:1">S/ 85.00</span></div>
-        <div style="display:flex;flex-direction:column;gap:10px"><div style="position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.14)"><div class="bar" style="width:44%;background:#FF8A65"></div><div style="position:absolute;left:58%;top:-3px;width:2px;height:14px;border-radius:1px;background:var(--card)"></div></div><div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.65)"><span>Gastaste S/ 37 de S/ 85</span><span>Ritmo del día 12</span></div></div>
-        <div style="margin-top:auto;display:flex;align-items:center;gap:16px;padding:16px;border-radius:22px;background:rgba(255,255,255,.07)"><img src="assets/medal_oro.png" alt="" style="width:56px;height:56px;object-fit:contain;flex:none"><div><div style="font-size:16px;font-weight:500">Cierra el mes en verde</div><div style="font-size:13.5px;color:rgba(255,255,255,.65)">y ganas tu medalla de oro</div></div></div>
-      </div>
-      <div class="card" style="border-radius:30px;padding:32px;display:flex;flex-direction:column">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:500">Recurrentes</span><span style="font-size:13px;color:var(--muted)">4 de 6 pagados</span></div>
-        <span class="tab" style="font-size:clamp(34px,7vw,44px);font-weight:500;letter-spacing:-.033em;line-height:1;margin-top:24px">S/ 612.70</span>
-        <div style="height:8px;border-radius:99px;overflow:hidden;background:var(--track);margin-top:18px"><div class="bar" style="width:58%;background:#2F5D50"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:10px 0 14px"><span>Pagado S/ 355.10</span><span>Falta S/ 257.60</span></div>
-        <div class="row"><span class="dot" style="width:40px;height:40px;background:#E50914;color:#fff;font-size:17px;font-weight:600">N</span><div style="flex:1;min-width:0"><div class="t">Netflix</div><div class="s">día 12 · compartida</div></div><span class="badge" style="color:var(--pos);background:var(--posbg)">Pagado</span></div>
-        <div class="row"><span class="dot" style="width:40px;height:40px;background:#E0A526;color:#fff;font-size:17px"><i class="ph-fill ph-lightning"></i></span><div style="flex:1;min-width:0"><div class="t">Luz del Sur</div><div class="s">día 24 · pago fijo</div></div><span class="badge" style="color:var(--warn);background:var(--warnbg)">En 4 días</span></div>
-        <div class="row"><span class="dot" style="width:40px;height:40px;background:#2E5AC8;color:#fff;font-size:17px"><i class="ph-fill ph-laptop"></i></span><div style="flex:1;min-width:0"><div class="t">Cuota laptop</div><div class="s">cuota 5 de 12</div></div><span class="badge" style="color:var(--warn);background:var(--warnbg)">En 8 días</span></div>
-      </div>
-    </div>
-  </section>
+    <!-- la app: HTML real, encajado en la pantalla del iPhone 3D -->
+    <div class="screen" id="screen" role="group" aria-label="Demostración de AlTanto en un iPhone">
+      <div class="status" aria-hidden="true"><b>9:41</b><span><svg><use href="assets/icons.svg#cell-signal-full"/></svg><svg><use href="assets/icons.svg#wifi-high"/></svg><svg><use href="assets/icons.svg#battery-full"/></svg></span></div>
+      <i class="island" aria-hidden="true"></i>
 
-  <section id="amigos" class="px split" style="padding-bottom:clamp(64px,9vw,110px)">
-    <div class="card" style="border-radius:30px;padding:28px;display:flex;flex-direction:column">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-        <div style="background:var(--card2);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--muted)">Te deben</span><span class="tab" style="font-size:clamp(22px,5.5vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1;color:var(--pos)">S/ 180.00</span></div>
-        <div style="background:var(--card2);border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;color:var(--muted)">Debes</span><span class="tab" style="font-size:clamp(22px,5.5vw,30px);font-weight:500;letter-spacing:-.03em;line-height:1;color:var(--warn)">S/ 45.00</span></div>
+      <div class="scr on" data-scr="0">
+        <div class="bar-top"><span class="chip"><img src="assets/icon-192.png" alt="">Vale<svg class="s14"><use href="assets/icons.svg#caret-down"/></svg></span><span class="chip"><svg class="flame"><use href="assets/icons.svg#flame"/></svg>14</span><span class="chip dark end"><svg><use href="assets/icons.svg#sparkle"/></svg>Pregunta</span></div>
+        <div class="muted mt">Gastos en diciembre</div>
+        <div class="big"><span id="total" class="hideable">S/ 1,842<small>.60</small></span><button class="eye" id="eye" type="button" aria-pressed="false" aria-label="Ocultar montos"><svg><use href="assets/icons.svg#eye"/></svg></button></div>
+        <div class="say"><img src="assets/tito.webp" alt=""><p>Vas <b class="hideable">S/ 28</b> por debajo de tu plan.</p></div>
+        <div class="card chart">
+          <div class="chart-head"><div><b id="dayAmt" class="hideable">S/ 37.00</b><span id="dayLbl">Mar 22 dic · Hoy</span></div><span class="tag">Límite S/ 85</span></div>
+          <div class="bars" id="bars" role="group" aria-label="Gasto por día"></div>
+        </div>
+        <div class="sec">Lo que viene</div>
+        <div class="card list"><div class="li"><i class="ic" style="--c:#A3820F"><svg><use href="assets/icons.svg#lightning"/></svg></i><div><b>Luz del Sur</b><span>Pago fijo</span></div><em>En 4 días</em></div><div class="li"><i class="ic" style="--c:#2F7BE0"><svg><use href="assets/icons.svg#laptop"/></svg></i><div><b>Laptop</b><span>Cuota 5 de 12</span></div><em>En 8 días</em></div></div>
       </div>
-      <div class="row"><span class="dot" style="width:40px;height:40px;background:#E7E0FA;color:#53349F;font-size:14px;font-weight:600">MA</span><div style="flex:1;min-width:0"><div class="t">María</div><div class="s">Pagó por Yape · ayer</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--pos)">Cobrado</div></div></div>
-      <div class="row"><span class="dot" style="width:40px;height:40px;background:var(--posbg);color:#1F6640;font-size:14px;font-weight:600">DI</span><div style="flex:1;min-width:0"><div class="t">Diego</div><div class="s">Avisado en el chat del grupo</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--warn)">Pendiente</div></div></div>
-      <div class="row"><span class="dot" style="width:40px;height:40px;background:var(--soft);color:var(--link);font-size:14px;font-weight:600">LU</span><div style="flex:1;min-width:0"><div class="t">Lucía</div><div class="s">Sin app · avisada por WhatsApp</div></div><div style="flex:none;text-align:right"><div class="t tab">S/ 60.00</div><div style="font-size:12.5px;font-weight:500;color:var(--warn)">Pendiente</div></div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><span class="pill pill-wash" style="justify-content:center;gap:8px;height:50px;font-size:15px"><i class="ph-fill ph-bell-ringing"></i>Recordar</span><span class="pill pill-fill" style="justify-content:center;height:50px;font-size:15px">Cobrar por Yape</span></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:18px;max-width:30em">
-      <span class="eyebrow">Amigos y deudas</span>
-      <h2 class="h2">Pagaste tú. Que te devuelvan.</h2>
-      <p class="lead">Reparte un gasto con amigos, tengan la app o no. AlTanto lleva lo que te deben y lo que debes, y les recuerda por ti.</p>
-    </div>
-  </section>
 
-  <section id="privacidad" class="px" style="padding-bottom:clamp(64px,9vw,100px);display:flex;flex-direction:column;gap:32px">
-    <h2 style="margin:0;font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.033em;font-weight:500">Tu información bancaria se queda contigo</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px">
-      <div class="card trust"><span class="dot"><i class="ph-fill ph-eye"></i></span><b>Solo lectura</b><span>No puede enviar, borrar ni mover tus correos.</span></div>
-      <div class="card trust"><span class="dot"><i class="ph-fill ph-funnel"></i></span><b>Solo tus bancos</b><span>Busca remitentes de bancos y billeteras, nada más.</span></div>
-      <div class="card trust"><span class="dot"><i class="ph-fill ph-device-mobile"></i></span><b>En tu iPhone</b><span>Tus movimientos se guardan en el teléfono.</span></div>
-      <div class="card trust"><span class="dot"><i class="ph-fill ph-lock"></i></span><b>Face ID</b><span>Bloquea la app y abre con los montos tapados.</span></div>
-    </div>
-  </section>
+      <div class="scr lock" data-scr="1" inert>
+        <div class="lock-date">martes, 22 de diciembre</div>
+        <div class="lock-time">9:41</div>
+        <div class="notifs" id="notifs" aria-live="off"></div>
+      </div>
 
-  <section id="descargar" style="margin:0 clamp(20px,5vw,56px) 56px;background:#D6451B;color:#fff;border-radius:36px;padding:clamp(28px,6vw,64px);display:flex;flex-wrap:wrap;align-items:center;gap:clamp(24px,4vw,48px)">
-    <img src="assets/penguin.png" alt="" style="width:clamp(96px,14vw,150px);height:clamp(96px,14vw,150px);border-radius:50%;background:#fff;object-fit:cover;flex:none">
-    <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:14px"><h2 style="margin:0;font-size:clamp(34px,6vw,58px);line-height:1.02;letter-spacing:-.035em;font-weight:500">¿Ya estás AlTanto de tus gastos?</h2><p style="margin:0;font-size:18px;color:#fff">Conecta tu correo y mira tu mes ordenado en minutos.</p></div>
-    <a class="pill" href="#descargar" style="gap:8px;height:56px;padding:0 26px;background:var(--card);color:var(--ink);font-size:16px;flex:none"><i class="ph-fill ph-apple-logo" style="font-size:19px"></i>App Store</a>
-  </section>
+      <div class="scr" data-scr="2" inert>
+        <div class="bar-top"><span class="circle"><svg><use href="assets/icons.svg#x"/></svg></span><div class="prog" id="prog"></div><span class="chip dark end"><svg><use href="assets/icons.svg#lightning"/></svg><b id="bolts">0</b></span></div>
+        <div class="deck" id="deck"></div>
+        <div id="classBody">
+          <button class="suggest" id="suggest" type="button"></button>
+          <div class="muted sm">Otra categoría</div>
+          <div class="grid" id="grid"></div>
+          <button class="remember" id="remember" type="button" role="switch" aria-checked="true"><span>Recordar para lo que llegue</span><i></i></button>
+        </div>
+        <div class="done" id="done" hidden><img src="assets/tito.webp" alt=""><b>¡Todo clasificado!</b><span>Lo próximo de estos comercios ya llega ordenado.</span><button class="abtn" id="again" type="button"><svg><use href="assets/icons.svg#arrow-counter-clockwise"/></svg>Otra vez</button></div>
+      </div>
+
+      <div class="scr" data-scr="3" inert>
+        <h3>Metas</h3>
+        <div class="muted">Diciembre · plan de S/ 85 por día</div>
+        <div class="seg" id="seg" role="group" aria-label="Periodo"><button type="button" aria-pressed="true">Día</button><button type="button" aria-pressed="false">Semana</button><button type="button" aria-pressed="false">Mes</button></div>
+        <div class="goal">
+          <span id="goalLbl">Te queda hoy</span>
+          <b id="goalAmt">S/ 48</b>
+          <div class="track"><i id="goalBar"></i></div>
+          <div class="between"><span id="goalSpent">Gastado S/ 37</span><span id="goalPlan">Plan S/ 85</span></div>
+          <p id="goalSay"></p>
+        </div>
+        <div class="card cal"><div class="between"><b>Días en verde</b><span id="greenCount"></span></div><div class="days" id="days" aria-hidden="true"></div></div>
+      </div>
+
+      <div class="scr" data-scr="4" inert>
+        <h3>Te deben</h3>
+        <div class="big"><span id="owed">S/ 180<small>.00</small></span></div>
+        <div class="card bill"><i class="ic" style="--c:#C77B12"><svg><use href="assets/icons.svg#fork-knife"/></svg></i><div><b>Pizza del viernes</b><span>S/ 240.00 entre 4 · pagaste tú</span></div></div>
+        <div class="card list" id="debts"></div>
+        <div class="sec">Tú debes</div>
+        <div class="card bill"><i class="ic" style="--c:#CF4257"><svg><use href="assets/icons.svg#users"/></svg></i><div><b>Cine con Ana · S/ 45</b><span>Desde el domingo</span></div></div>
+        <button class="abtn wide" id="debtAgain" type="button" hidden><svg><use href="assets/icons.svg#arrow-counter-clockwise"/></svg>Otra vez</button>
+      </div>
+
+      <nav class="tabs" id="tabs" aria-label="Pestañas de la app">
+        <div><a href="#inicio" data-t="0" aria-label="Resumen"><svg><use href="assets/icons.svg#chart-pie-slice"/></svg></a><a href="#tito" data-t="2" aria-label="Movimientos"><svg><use href="assets/icons.svg#wallet"/></svg></a><a href="#metas" data-t="3" aria-label="Metas"><svg><use href="assets/icons.svg#target"/></svg></a><a href="#amigos" data-t="4" aria-label="Amigos"><svg><use href="assets/icons.svg#users"/></svg></a></div>
+        <span class="fab" aria-hidden="true"><svg><use href="assets/icons.svg#plus"/></svg></span>
+      </nav>
+    </div>
+
+    <img class="poster" id="poster" src="assets/tito.webp" alt="Tito, el pingüino de AlTanto, saludando" width="720" height="817" fetchpriority="high">
+    <canvas id="gl" aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<!-- ============ bancos ============ -->
+<section class="banks" id="bancos">
+  <div class="wrap">
+    <h2>Si tu banco te escribe, AlTanto lo lee.</h2>
+    <p class="lead">BCP, BBVA, Interbank, Scotiabank, Pichincha, Falabella, Efectiva y Compartamos. También Yape y Plin.</p>
+  </div>
+  <div class="pit" id="pit" aria-hidden="true"></div>
+</section>
+
+<!-- ============ privacidad ============ -->
+<section class="priv" id="privacidad">
+  <div class="wrap priv-grid">
+    <div class="priv-copy">
+      <h2>Tu información bancaria se queda contigo.</h2>
+      <p class="lead">Tu correo tiene de todo. AlTanto solo busca a tus bancos y billeteras.</p>
+      <div class="seg2" id="inboxSeg" role="group" aria-label="Vista del correo"><button type="button" aria-pressed="true">Tu correo</button><button type="button" aria-pressed="false">Lo que ve AlTanto</button></div>
+    </div>
+    <ul class="inbox" id="inbox"></ul>
+    <dl class="facts">
+      <div><dt><svg><use href="assets/icons.svg#eye"/></svg>Solo lectura</dt><dd>No puede enviar, borrar ni mover tus correos.</dd></div>
+      <div><dt><svg><use href="assets/icons.svg#funnel"/></svg>Solo tus bancos</dt><dd>Busca remitentes de bancos y billeteras, nada más.</dd></div>
+      <div><dt><svg><use href="assets/icons.svg#device-mobile"/></svg>En tu teléfono</dt><dd>Tus movimientos se guardan ahí.</dd></div>
+      <div><dt><svg><use href="assets/icons.svg#lock"/></svg>Face ID</dt><dd>Bloquea la app y ábrela con los montos tapados.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ cierre ============ -->
+<section class="end" id="descargar">
+  <div class="end-copy">
+    <h2>¿Ya estás AlTanto de tus gastos?</h2>
+    <p class="lead">Conecta tu correo y mira tu mes ordenado en minutos.</p>
+    <div class="row-btn">
+          <a class="btn btn-white" data-store="ios" href="#descargar" aria-label="Descargar en App Store"><svg><use href="assets/icons.svg#apple-logo"/></svg>App Store</a>
+          <a class="btn btn-white" data-store="android" href="#descargar" aria-label="Descargar en Google Play"><svg><use href="assets/icons.svg#android-logo"/></svg>Google Play</a>
+        </div>
+  </div>
+  <div class="end-stage" id="endStage"></div>
+</section>
+
 </main>
 
-<footer class="px">
-  <div style="display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500"><img src="assets/penguin.png" alt="" style="width:26px;height:26px;border-radius:50%;background:#fff;object-fit:cover">AlTanto · Hecha en Perú</div>
-  <nav style="display:flex;gap:24px"><a href="privacidad/">Privacidad</a><a href="terminos/">Términos</a><a href="soporte/">Soporte</a></nav>
+<footer class="foot">
+  <span class="brand"><img src="assets/icon-192.png" alt="" width="28" height="28">AlTanto · Hecha en Perú</span>
+  <nav aria-label="Legal"><a href="privacidad/">Privacidad</a><a href="terminos/">Términos</a><a href="soporte/">Soporte</a></nav>
 </footer>
 
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var root = document.documentElement;
-  var meta = document.querySelector('meta[name="theme-color"]');
-
-  /* ---------- tema claro / oscuro ---------- */
-  var btn = $('themeBtn');
-  function paintThemeBtn() {
-    var dark = root.dataset.theme === 'dark';
-    btn.innerHTML = '<i class="ph-fill ' + (dark ? 'ph-sun' : 'ph-moon') + '"></i>';
-    btn.setAttribute('aria-label', dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
-    meta.setAttribute('content', dark ? '#241812' : '#F4D9C6');
-  }
-  function setTheme(next) {
-    root.dataset.theme = next;
-    try { localStorage.setItem('altanto-theme', next); } catch (e) {}
-    paintThemeBtn();
-  }
-  paintThemeBtn();
-  btn.addEventListener('click', function () {
-    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!document.startViewTransition || reduce) { setTheme(next); return; }
-    var r = btn.getBoundingClientRect();
-    var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    var rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    var vt = document.startViewTransition(function () { setTheme(next); });
-    vt.ready.then(function () {
-      root.animate(
-        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)'] },
-        { duration: 900, easing: 'cubic-bezier(.32,.72,0,1)', pseudoElement: '::view-transition-new(root)' }
-      );
-    }).catch(function () {});
-  });
-
-  /* ---------- pila de notificaciones ---------- */
-  var notifs = [
-    ['S/ 142.30 en Wong', 'Supermercado · lo clasificó Tino', -0.3],
-    ['S/ 18.90 en Uber', 'Transporte · BCP', -3.5],
-    ['María te pagó S/ 60.00', 'Yape · deuda saldada', -6.7],
-    ['S/ 12.50 en Starbucks', 'Café · BBVA', -9.9],
-    ['Cerraste el día con S/ 12 de margen', 'Metas · 15 días en verde', -13.1]
-  ];
-  $('stack').innerHTML = notifs.map(function (n) {
-    return '<div class="notif" style="animation-delay:' + n[2] + 's"><div><img src="assets/penguin.png" alt="">' +
-      '<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:15px;font-weight:600">AlTanto' +
-      '<span style="font-weight:400;font-size:13px;color:var(--faint)">ahora</span></div>' +
-      '<div style="font-size:14.5px">' + n[0] + '</div><div style="font-size:13.5px;color:var(--muted)">' + n[1] + '</div></div></div></div>';
-  }).join('');
-
-  /* ---------- marquesina de bancos ---------- */
-  var banks = [['BCP','bcp.jpg'],['BBVA','bbva.png'],['Interbank','interbank.png'],['Scotiabank','scotiabank.png'],['Pichincha','pichincha.jpg'],['Falabella','falabella.png'],['Efectiva','efectiva.png'],['Compartamos','compartamos.png'],['Yape','yape.png'],['Plin','plin.png']];
-  var bankHtml = banks.map(function (b) { return '<span><img src="assets/' + b[1] + '" alt="">' + b[0] + '</span>'; }).join('');
-  $('mq').innerHTML = bankHtml + bankHtml.replace(/<span>/g, '<span aria-hidden="true">');
-
-  /* ---------- demo de Tino ---------- */
-  var state = { cat: 'Supermercado', rule: true, prev: false, assigned: false };
-  var defs = [['Supermercado','ph-shopping-cart','#2F5D50'],['Comida','ph-fork-knife','#D6451B'],['Hogar','ph-house','#2E5AC8'],['Salud','ph-first-aid','#D23C77']];
-  var cats = $('cats'), ruleOpt = $('ruleOpt'), prevOpt = $('prevOpt'), assign = $('assign'), toast = $('toast'), undo = $('undo');
-  cats.innerHTML = defs.map(function (d) {
-    return '<button class="cat" type="button" data-cat="' + d[0] + '"><span class="dot" style="background:' + d[2] + '"><i class="ph-fill ' + d[1] + '"></i></span>' + d[0] + '</button>';
-  }).join('');
-
-  function render() {
-    cats.querySelectorAll('.cat').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cat === state.cat); });
-    ruleOpt.setAttribute('aria-checked', state.rule);
-    prevOpt.setAttribute('aria-checked', state.prev);
-    assign.textContent = 'Asignar a ' + state.cat;
-    var t = 'Wong quedó en ' + state.cat;
-    if (state.prev) t += ' con 3 pendientes';
-    if (state.rule) t += ' · regla creada';
-    $('toastTxt').textContent = t;
-    toast.classList.toggle('on', state.assigned);
-    undo.tabIndex = state.assigned ? 0 : -1;
-  }
-  function set(patch) { for (var k in patch) state[k] = patch[k]; render(); }
-
-  cats.addEventListener('click', function (e) {
-    var b = e.target.closest('.cat'); if (b) set({ cat: b.dataset.cat, assigned: false });
-  });
-  ruleOpt.addEventListener('click', function () { set({ rule: !state.rule, assigned: false }); });
-  prevOpt.addEventListener('click', function () { set({ prev: !state.prev, assigned: false }); });
-  assign.addEventListener('click', function () { set({ assigned: true }); undo.focus({ preventScroll: true }); });
-  undo.addEventListener('click', function () { set({ assigned: false }); assign.focus({ preventScroll: true }); });
-  render();
-})();
-</script>
 </body>
 </html>
