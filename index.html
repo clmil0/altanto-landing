@@ -19,16 +19,16 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#F6D3BD">
 <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/landing.css?v=20261224a">
+<link rel="stylesheet" href="assets/landing.css?v=202612241340">
 <script>
   (function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')d.dataset.theme=t;}catch(e){}})();
 </script>
 <!-- ?v= cambia en cada publicación (ver README): evita que un celular mezcle archivos nuevos con viejos -->
-<script type="module" src="assets/landing.js?v=20261224a"></script>
-<link rel="modulepreload" href="assets/flat.js?v=20261224a">
-<link rel="modulepreload" href="assets/scene.js?v=20261224a">
+<script type="module" src="assets/landing.js?v=202612241340"></script>
+<link rel="modulepreload" href="assets/flat.js?v=202612241340">
+<link rel="modulepreload" href="assets/scene.js?v=202612241340">
 <link rel="modulepreload" href="assets/vendor/three.js?v=188" fetchpriority="low">
-<link rel="preload" href="assets/3d/altanto.glb?v=20261224a" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="assets/3d/altanto.glb?v=202612241340" as="fetch" crossorigin fetchpriority="low">
 <link rel="preload" href="assets/tito/wave.webp" as="image" fetchpriority="high">
 </head>
 <body>
@@ -238,25 +238,8 @@
           <div class="tk-price" data-in="pro"><p><strong>S/&nbsp;4.90</strong> al mes</p><p>O S/&nbsp;49.90 al año: ahorras 15&nbsp;%.</p></div>
           <div class="tk-price" data-in="max"><p><strong>Muy pronto</strong></p><p>Precio previsto: S/&nbsp;8.90 al mes o S/&nbsp;89.90 al año.</p></div>
 
-          <div data-in="max">
-            <h3>Max sumará</h3>
-            <ul role="list">
-              <li><span>Una coach de gastos con IA</span></li>
-              <li><span>Altantito, nuestro juego, en versión premium</span></li>
-            </ul>
-          </div>
-          <div data-in="pro max">
-            <h3>Pro suma</h3>
-            <ul role="list">
-              <li><span>Lee también los dos meses anteriores<small>Gratis lee desde el día 1 de este mes</small></span></li>
-              <li><span>Copia automática en la nube<small>De tus categorías, reglas y ajustes</small></span></li>
-              <li><span>El asistente recuerda 30 días<small>En Gratis recuerda 7. Necesita un iPhone con Apple Intelligence</small></span></li>
-              <li><span>Perfil animado en Amigos<small>Con aura, marco y fondo</small></span></li>
-              <li><span>Recordatorio «Intenso»<small>Para el amigo que se hace el loco</small></span></li>
-            </ul>
-          </div>
-          <div>
-            <h3>Gratis, en todos los planes</h3>
+          <div data-in="free">
+            <h3>Esto ya viene gratis</h3>
             <ul role="list">
               <li><span>Lee tu Gmail y tu Outlook</span><b aria-hidden="true">S/&nbsp;0</b></li>
               <li><span>Categorías que aprenden de ti</span><b aria-hidden="true">S/&nbsp;0</b></li>
@@ -265,6 +248,25 @@
               <li><span>Cuentas y cobros con amigos</span><b aria-hidden="true">S/&nbsp;0</b></li>
               <li><span>Dictado por voz y widgets</span><b aria-hidden="true">S/&nbsp;0</b></li>
               <li><span>Face ID y montos tapados</span><b aria-hidden="true">S/&nbsp;0</b></li>
+            </ul>
+          </div>
+          <div data-in="pro">
+            <p class="tk-all"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg>Todo lo de Gratis</p>
+            <h3>Y además</h3>
+            <ul role="list">
+              <li><span>Lee también los dos meses anteriores<small>Gratis lee desde el día 1 de este mes</small></span></li>
+              <li><span>Copia automática en la nube<small>De tus categorías, reglas y ajustes</small></span></li>
+              <li><span>El asistente recuerda 30 días<small>En Gratis recuerda 7. Necesita un iPhone con Apple Intelligence</small></span></li>
+              <li><span>Perfil animado en Amigos<small>Con aura, marco y fondo</small></span></li>
+              <li><span>Recordatorio «Intenso»<small>Para el amigo que se hace el loco</small></span></li>
+            </ul>
+          </div>
+          <div data-in="max">
+            <p class="tk-all"><svg aria-hidden="true"><use href="assets/icons.svg#check"/></svg>Todo lo de Pro</p>
+            <h3>Y sumará</h3>
+            <ul role="list">
+              <li><span>Una coach de gastos con IA</span></li>
+              <li><span>Altantito, nuestro juego, en versión premium</span></li>
             </ul>
           </div>
           <p class="tk-by"><img src="assets/tito.webp" alt="" width="44" height="50" loading="lazy">Te atendió Tito</p>
