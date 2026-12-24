@@ -19,23 +19,27 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#F6D3BD">
 <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/landing.css">
+<link rel="stylesheet" href="assets/landing.css?v=20261224a">
 <script>
   (function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')d.dataset.theme=t;}catch(e){}})();
 </script>
-<script type="module" src="assets/landing.js"></script>
-<link rel="modulepreload" href="assets/scene.js">
-<link rel="modulepreload" href="assets/vendor/three.js" fetchpriority="low">
-<link rel="preload" href="assets/3d/altanto.glb" as="fetch" crossorigin fetchpriority="low">
+<!-- ?v= cambia en cada publicación (ver README): evita que un celular mezcle archivos nuevos con viejos -->
+<script type="module" src="assets/landing.js?v=20261224a"></script>
+<link rel="modulepreload" href="assets/flat.js?v=20261224a">
+<link rel="modulepreload" href="assets/scene.js?v=20261224a">
+<link rel="modulepreload" href="assets/vendor/three.js?v=188" fetchpriority="low">
+<link rel="preload" href="assets/3d/altanto.glb?v=20261224a" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="assets/tito/wave.webp" as="image" fetchpriority="high">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 256 256"><path stroke="currentColor" stroke-width="22" stroke-linejoin="round" d="M128,36L157,96L223,105L176,151L187,217L128,186L69,217L80,151L33,105L99,96Z"/></symbol></svg>
 
 <a class="skip" href="#contenido">Saltar al contenido</a>
 
 <header class="top" id="top" data-tone="ink">
   <a class="brand" href="#inicio" aria-label="AlTanto, inicio"><img src="assets/icon-192.png" alt="" width="38" height="38">AlTanto</a>
   <nav class="nav" aria-label="Secciones">
-    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#privacidad">Privacidad</a>
+    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#privacidad">Privacidad</a><a href="#planes">Planes</a><a href="#resenas">Reseñas</a>
   </nav>
   <div class="top-end">
     <button class="round" id="themeBtn" type="button" aria-label="Cambiar a tema oscuro"><svg><use href="assets/icons.svg#moon"/></svg></button>
@@ -46,7 +50,7 @@
 <dialog class="menu" id="menu" aria-label="Menú">
   <button class="round" id="menuClose" type="button" aria-label="Cerrar menú"><svg><use href="assets/icons.svg#x"/></svg></button>
   <nav aria-label="Menú">
-    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#bancos">Bancos</a><a href="#privacidad">Privacidad</a>
+    <a href="#como">Cómo funciona</a><a href="#tito">Tito</a><a href="#metas">Metas</a><a href="#amigos">Amigos</a><a href="#bancos">Bancos</a><a href="#privacidad">Privacidad</a><a href="#planes">Planes</a><a href="#resenas">Reseñas</a>
   </nav>
 </dialog>
 
@@ -111,6 +115,9 @@
       </div>
     </div>
 
+    <!-- versión ligera: el marco del iPhone, por capas para que tenga grosor al girar -->
+    <div class="shell" id="shell" aria-hidden="true"><img class="back" src="assets/tito/phone-back.webp" alt=""><i></i><i></i><i></i><i></i><i></i><img class="front" src="assets/tito/phone-front.webp" alt=""></div>
+
     <!-- la app: HTML real, encajado en la pantalla del iPhone 3D -->
     <div class="screen" id="screen" role="group" aria-label="Demostración de AlTanto en un iPhone">
       <div class="status" aria-hidden="true"><b>9:41</b><span><svg><use href="assets/icons.svg#cell-signal-full"/></svg><svg><use href="assets/icons.svg#wifi-high"/></svg><svg><use href="assets/icons.svg#battery-full"/></svg></span></div>
@@ -164,11 +171,11 @@
       <div class="scr" data-scr="4" inert>
         <h3>Te deben</h3>
         <div class="big"><span id="owed">S/ 180<small>.00</small></span></div>
+        <button class="abtn wide" id="debtAgain" type="button" hidden><svg><use href="assets/icons.svg#arrow-counter-clockwise"/></svg>Otra vez</button>
         <div class="card bill"><i class="ic" style="--c:#C77B12"><svg><use href="assets/icons.svg#fork-knife"/></svg></i><div><b>Pizza del viernes</b><span>S/ 240.00 entre 4 · pagaste tú</span></div></div>
         <div class="card list" id="debts"></div>
         <div class="sec">Tú debes</div>
         <div class="card bill"><i class="ic" style="--c:#CF4257"><svg><use href="assets/icons.svg#users"/></svg></i><div><b>Cine con Ana · S/ 45</b><span>Desde el domingo</span></div></div>
-        <button class="abtn wide" id="debtAgain" type="button" hidden><svg><use href="assets/icons.svg#arrow-counter-clockwise"/></svg>Otra vez</button>
       </div>
 
       <nav class="tabs" id="tabs" aria-label="Pestañas de la app">
@@ -177,7 +184,8 @@
       </nav>
     </div>
 
-    <img class="poster" id="poster" src="assets/tito.webp" alt="Tito, el pingüino de AlTanto, saludando" width="720" height="817" fetchpriority="high">
+    <div class="flat-veil" id="flatVeil" aria-hidden="true"></div>
+    <canvas class="poster" id="poster" role="img" aria-label="Tito, el pingüino de AlTanto, saludando" width="960" height="920"></canvas>
     <canvas id="gl" aria-hidden="true"></canvas>
   </div>
 </section>
@@ -209,15 +217,119 @@
   </div>
 </section>
 
+<!-- ============ planes: una boleta que se imprime ============ -->
+<section class="plans" id="planes" aria-labelledby="planesT">
+  <div class="wrap plans-grid">
+    <div class="plans-copy">
+      <h2 id="planesT">AlTanto funciona gratis. Pagar es opcional.</h2>
+      <p class="lead">Lo que ves en esta página lo usas sin pagar y sin dejar tu tarjeta. Pro suma un poco más, si algún día te hace falta.</p>
+    </div>
+
+    <div class="printer">
+      <fieldset class="plan-pick" id="planPick">
+        <legend class="sr">Elige un plan para ver qué trae</legend>
+        <label><input type="radio" name="plan" id="plan-free" checked><b>Gratis</b><span>S/&nbsp;0</span></label>
+        <label><input type="radio" name="plan" id="plan-pro"><b>Pro</b><span>S/&nbsp;4.90 al mes</span></label>
+        <label><input type="radio" name="plan" id="plan-max"><b>Max</b><span>Muy pronto</span></label>
+      </fieldset>
+      <div class="feed">
+        <div class="ticket" id="ticket">
+          <div class="tk-price" data-in="free"><p><strong>S/&nbsp;0</strong> para siempre</p><p>Sin tarjeta.</p></div>
+          <div class="tk-price" data-in="pro"><p><strong>S/&nbsp;4.90</strong> al mes</p><p>O S/&nbsp;49.90 al año: ahorras 15&nbsp;%.</p></div>
+          <div class="tk-price" data-in="max"><p><strong>Muy pronto</strong></p><p>Precio previsto: S/&nbsp;8.90 al mes o S/&nbsp;89.90 al año.</p></div>
+
+          <div data-in="max">
+            <h3>Max sumará</h3>
+            <ul role="list">
+              <li><span>Una coach de gastos con IA</span></li>
+              <li><span>Altantito, nuestro juego, en versión premium</span></li>
+            </ul>
+          </div>
+          <div data-in="pro max">
+            <h3>Pro suma</h3>
+            <ul role="list">
+              <li><span>Lee también los dos meses anteriores<small>Gratis lee desde el día 1 de este mes</small></span></li>
+              <li><span>Copia automática en la nube<small>De tus categorías, reglas y ajustes</small></span></li>
+              <li><span>El asistente recuerda 30 días<small>En Gratis recuerda 7. Necesita un iPhone con Apple Intelligence</small></span></li>
+              <li><span>Perfil animado en Amigos<small>Con aura, marco y fondo</small></span></li>
+              <li><span>Recordatorio «Intenso»<small>Para el amigo que se hace el loco</small></span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Gratis, en todos los planes</h3>
+            <ul role="list">
+              <li><span>Lee tu Gmail y tu Outlook</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Categorías que aprenden de ti</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Metas y límites por categoría</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Aviso antes de pasarte de tu meta</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Cuentas y cobros con amigos</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Dictado por voz y widgets</span><b aria-hidden="true">S/&nbsp;0</b></li>
+              <li><span>Face ID y montos tapados</span><b aria-hidden="true">S/&nbsp;0</b></li>
+            </ul>
+          </div>
+          <p class="tk-by"><img src="assets/tito.webp" alt="" width="44" height="50" loading="lazy">Te atendió Tito</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="plans-end">
+      <a class="btn btn-ink" href="#descargar">Empezar gratis</a>
+      <p class="fine">Pro se activa dentro de la app, por ahora solo en iPhone. Se cobra con tu cuenta de Apple, se renueva solo y lo cancelas cuando quieras. El precio final es el que ves en la app antes de pagar. <a href="terminos/#pro">Ver términos</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ reseñas: salen de REVIEWS, al inicio de assets/landing.js ============ -->
+<section class="voices" id="resenas" aria-labelledby="resenasT">
+  <div class="wrap voices-grid">
+    <div class="voices-copy">
+      <h2 id="resenasT">La primera reseña puede ser tuya.</h2>
+      <p class="lead" id="voicesLead">Estas tres son de ejemplo, para mostrarte cómo se verán. Las reales irán entrando aquí, con las estrellas que nos pongan.</p>
+    </div>
+
+    <div class="bubbles" role="region" aria-label="Reseñas" tabindex="0"><ul role="list" id="voices"></ul></div>
+
+    <form class="rate" id="rate" action="mailto:josephalan444@gmail.com" method="post" enctype="text/plain">
+      <div class="rate-tito" aria-hidden="true"><img src="assets/tito.webp" alt="" width="150" height="170" loading="lazy"></div>
+      <div class="rate-card">
+        <fieldset>
+          <legend>¿Cuántas estrellas le pones?</legend>
+          <div class="rate-row" id="rateRow">
+            <label><input type="radio" name="estrellas" value="1" required><svg aria-hidden="true"><use href="#star"/></svg><span class="sr">1 estrella</span></label>
+            <label><input type="radio" name="estrellas" value="2"><svg aria-hidden="true"><use href="#star"/></svg><span class="sr">2 estrellas</span></label>
+            <label><input type="radio" name="estrellas" value="3"><svg aria-hidden="true"><use href="#star"/></svg><span class="sr">3 estrellas</span></label>
+            <label><input type="radio" name="estrellas" value="4"><svg aria-hidden="true"><use href="#star"/></svg><span class="sr">4 estrellas</span></label>
+            <label><input type="radio" name="estrellas" value="5"><svg aria-hidden="true"><use href="#star"/></svg><span class="sr">5 estrellas</span></label>
+          </div>
+        </fieldset>
+        <div class="rate-more" id="rateMore">
+          <label for="rateText" id="rateAsk">Cuéntanos por qué</label>
+          <textarea id="rateText" name="comentario" rows="3" maxlength="400" required aria-describedby="rateTip"></textarea>
+          <p class="fine" id="rateTip">No escribas datos de tus cuentas ni tarjetas.</p>
+          <label for="rateName">Tu nombre y ciudad (opcional)</label>
+          <input id="rateName" name="nombre" type="text" maxlength="40" autocomplete="off">
+          <label class="rate-ok"><input type="checkbox" name="publicar">Pueden mostrarla en esta página</label>
+          <p class="fine">Mostraremos tu nombre, ciudad y reseña, nunca tu correo. Puedes pedir que la quitemos. <a href="privacidad/">Privacidad</a></p>
+          <button class="btn btn-ink" id="rateSend" type="submit"><svg aria-hidden="true"><use href="assets/icons.svg#paper-plane-tilt"/></svg><span id="rateSendT">Enviar por correo</span></button>
+          <p class="fine" id="rateMsg" role="status">Se abre tu correo con el mensaje listo.</p>
+          <button class="rate-copy" id="rateCopy" type="button" hidden>¿No se abrió? Copia el mensaje</button>
+        </div>
+        <p class="fine" id="rateStores" hidden>También puedes dejarla en: <a data-review="ios" hidden>App Store</a> <a data-review="android" hidden>Google Play</a></p>
+      </div>
+    </form>
+  </div>
+</section>
+
 <!-- ============ cierre ============ -->
 <section class="end" id="descargar">
   <div class="end-copy">
     <h2>¿Ya estás AlTanto de tus gastos?</h2>
-    <p class="lead">Conecta tu correo y mira tu mes ordenado en minutos.</p>
+    <p class="lead">Conecta tu correo y mira tu mes ordenado en minutos. Es gratis.</p>
     <div class="row-btn">
           <a class="btn btn-white" data-store="ios" href="#descargar" aria-label="Descargar en App Store"><svg><use href="assets/icons.svg#apple-logo"/></svg>App Store</a>
           <a class="btn btn-white" data-store="android" href="#descargar" aria-label="Descargar en Google Play"><svg><use href="assets/icons.svg#android-logo"/></svg>Google Play</a>
         </div>
+    <p class="fine" id="soon" hidden>Muy pronto en App Store y Google Play.</p>
   </div>
   <div class="end-stage" id="endStage"></div>
 </section>

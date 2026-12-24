@@ -3,6 +3,22 @@
 /* Pega aquí los enlaces de descarga. Mientras uno esté vacío, su botón avisa «Muy pronto» al tocarlo. */
 const STORES = { ios: '', android: '' };
 
+/* Reseñas que se muestran. Para publicar una real, agrégala aquí (de = 'App Store', 'Google Play' o 'Web').
+   Las de ejemplo llevan la marca «Ejemplo»; en cuanto haya una real, se esconden solas y cambia el título. */
+const REVIEWS = [
+  { nombre: 'Camila', lugar: 'Lima', estrellas: 5, texto: 'Yapeo todo el día y a fin de mes no sabía en qué se me iba. Ahora abro la app y ya está anotado.', ejemplo: true },
+  { nombre: 'Renzo', lugar: 'Trujillo', estrellas: 5, texto: 'Pagué la pizza y esta vez sí me devolvieron. Les recordó Tito, no yo.', ejemplo: true },
+  { nombre: 'Julia', lugar: 'Arequipa', estrellas: 5, texto: 'Le corregí una vez lo de Uber y no lo volví a tocar.', ejemplo: true },
+];
+/* A dónde llega lo que escribe la gente. Con «envio» vacío se abre su correo hacia «correo»;
+   con la dirección de un servicio de formularios que acepte JSON, se envía ahí sin salir de la página. */
+const REVIEW_TO = { correo: 'josephalan444@gmail.com', envio: '' };
+
+/* index.html pone ?v= a cada archivo. Aquí se pasa a los que se cargan después, para que un celular nunca junte
+   un archivo nuevo con uno viejo de su memoria: así se rompía el 3D. */
+const VER = new URL(import.meta.url).search;
+const { createFlat, MOODS, SWAY } = await import('./flat.js' + VER);
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement;
@@ -26,6 +42,8 @@ $$('[data-store]').forEach((a) => {
     back = setTimeout(() => { label.textContent = text; }, 1800);
   });
 });
+
+if (!STORES.ios && !STORES.android) $('#soon').hidden = false;
 
 /* ---------- guía: una cosa por sección parpadea siempre (la lista está en landing.css) ----------
    Todos los anillos usan el mismo reloj, así laten juntos aunque aparezcan en momentos distintos. */
@@ -107,11 +125,12 @@ $('#menuClose').addEventListener('click', () => menu.close());
 menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.close(); });
 
 /* ---------- historia ---------- */
-const story = $('#story'), stage = $('#stage'), halo = $('#halo'), wipe = $('#wipe'), screen = $('#screen'), poster = $('#poster'), canvas = $('#gl');
+const story = $('#story'), stage = $('#stage'), halo = $('#halo'), wipe = $('#wipe'), screen = $('#screen'), poster = $('#poster');
+let canvas = $('#gl');
 const panels = $$('.panel'), scrs = $$('.scr'), top = $('#top'), endSec = $('#descargar'), endStage = $('#endStage');
 const LAST = 4, SPAN = 1.3;                       // pantallas de scroll por capítulo
 const DWELL = 1.05;                               // pantallas de más en el capítulo 1, para que lleguen los correos (suma en .story, landing.css)
-let barIdx = 0, glow = -1, said = -2, veilTop = [0, 0];
+let haloD = 800, barIdx = 0, glow = -1, said = -2, veilTop = [0, 0];
 let scene = null, W = 0, H = 0, poses = [], active = -1, shown = -1, atEnd = false, mobile = false, t = 0;
 
 let COLORS = [], pageBg = '', endBg = '', barColor = '';
@@ -122,11 +141,12 @@ function readColors() {
 }
 
 /* Medidas que usa el scroll. Se toman una vez: leerlas en cada cuadro obligaba a recalcular la página entera. */
-const spot = { story: 0, storyH: 0, banks: 0, priv: 0, end: 0, foot: 0, line: 34, cut: 0, vh: innerHeight };
+const spot = { story: 0, storyH: 0, banks: 0, priv: 0, plans: 0, voices: 0, end: 0, foot: 0, line: 34, cut: 0, vh: innerHeight };
 function measure() {
   const y = scrollY, at = (el) => el.getBoundingClientRect().top + y;
   spot.story = at(story); spot.storyH = story.offsetHeight;
   spot.banks = at($('#bancos')); spot.priv = at($('#privacidad'));
+  spot.plans = at($('#planes')); spot.voices = at($('#resenas'));
   spot.end = at(endSec); spot.foot = spot.end + endSec.offsetHeight;
   spot.line = parseFloat(getComputedStyle(root).getPropertyValue('--head')) / 2 || 34;
   spot.cut = top.offsetHeight - panels[0].offsetTop - heroTitle.offsetTop;
@@ -136,9 +156,11 @@ function measure() {
 /* Todo se coloca en píxeles del escenario; la escena lo convierte a 3D. */
 function layout() {
   /* el escenario sigue por detrás de la barra de Safari; Tito se para sobre lo que siempre se ve */
-  W = stage.clientWidth; H = stage.clientHeight;
+  W = stage.clientWidth; H = stage.clientHeight; haloD = halo.offsetWidth;
   const safe = Math.min(H, $('#probe').offsetHeight || H);
   mobile = !matchMedia('(min-width:900px),(min-width:640px) and (max-height:500px)').matches;
+  for (const el of [panels[0], heroTitle, heroLead]) el.style.transform = el.style.maskImage = '';
+  lifted = 0;
   $$('.anchor', story).forEach((a) => { const i = +a.dataset.ch; a.style.top = (i ? i * SPAN + (i > 1 ? DWELL + .12 : .25) : 0) * H + 'px'; });
   const RATIO = 4.045 / 1.95;
   const bottom = (el) => { let y = el.offsetHeight, n = el; while (n && n !== stage) { y += n.offsetTop; n = n.offsetParent; } return y; };
@@ -174,12 +196,13 @@ function layout() {
       tito: { x: W * .5, y: H * .975, h: th, ry: .12, z: .4 },
       halo: { x: W * .5, y: H * .975 - th * .48, d: th * 1.1, dn: th * 1.3 },
     };
+    const room = W * .615 - panels[1].offsetLeft - panels[1].offsetWidth - 16;   // de noche, el disco no pisa el texto
     const side = (s, ry, i) => {
       const x = W / 2 + s * W * .115, h = Math.min(ph * .46, W * .2);
       poses[i] = {
         phone: { x, y: cy, h: ph, rx: 0, ry: ry * s, rz: 0 },
         tito: { x: x + s * (pw / 2 + h * .56), y: Math.min(cy + ph / 2, H - 18), h, ry: -.3 * s, z: .5 },
-        halo: { x, y: cy, d: ph * 1.16, dn: ph * 1.22 },
+        halo: { x, y: cy, d: ph * 1.16, dn: Math.min(ph * 1.22, room / .32) },
       };
     };
     side(1, -.2, 1); side(1, -.13, 2); side(-1, -.13, 3); side(1, -.13, 4);
@@ -228,12 +251,19 @@ function footStrip(color) {
   stage.prepend(strip);
 }
 
-/* el texto de la portada sube con el dedo, como en cualquier página, y se esfuma al llegar al menú */
-const heroTitle = $('.hero h1'), heroBtns = $('.hero .row-btn');
+/* el texto de la portada sube con el dedo, como en cualquier página, y se esfuma al llegar al menú.
+   En celular lo mueve el navegador (animation-timeline, en landing.css), sin pasar por aquí: así va pegado al dedo. */
+const heroTitle = $('.hero h1'), heroLead = $('.hero .lead'), nativeLift = CSS.supports('animation-timeline: scroll()');
+let lifted = 0;
 function liftHero(y) {
+  if (y === lifted) return;
+  lifted = y;
+  if (mobile) {
+    if (!nativeLift) for (const el of [heroTitle, heroLead]) el.style.transform = y ? `translate3d(0,${-y}px,0)` : '';
+    return;
+  }
   const cut = y + spot.cut;
   panels[0].style.transform = y ? `translateY(${-y}px)` : '';
-  heroBtns.style.transform = y && mobile ? `translateY(${y}px)` : '';      // en celular van al pie: no suben sobre el teléfono
   heroTitle.style.maskImage = y ? `linear-gradient(transparent ${cut}px,#000 ${cut + Math.min(y, 34)}px)` : '';
 }
 
@@ -241,14 +271,14 @@ function onScroll(force) {
   if (!H) return;
   const y = scrollY - spot.story;
   const d = y / H - SPAN;                          // pantallas desde que el capítulo 1 está en su sitio
-  const raw = d < 0 ? Math.max(y / H / SPAN, 0) : clamp(1 + Math.max(d - DWELL, 0) / SPAN, 1, LAST), { i, e } = timeline(raw);
+  const raw = d < 0 ? Math.max(y / H / SPAN, 0) : clamp(1 + Math.max(d - DWELL, 0) / SPAN, 1, LAST), { i, e } = reduced ? { i: Math.round(raw), e: 0 } : timeline(raw);
   scrollMails(d);
   if (!reduced) liftHero(i ? 0 : clamp(y, 0, H));
   const before = t;
   t = i + e;
   if (force || t !== before || shown < 0) {
     const pose = lerpPose(i, e);
-    if (!atEnd) scene ? scene.setPose(pose.phone, pose.tito) : flat(pose);
+    if (!atEnd) scene.setPose(pose.phone, pose.tito);
     /* el color del capítulo siguiente se abre en círculo desde el teléfono */
     const c = clamp((e - .08) / .56, 0, 1), next = COLORS[Math.min(i + 1, LAST)];
     const px = pose.phone.x, py = clamp(pose.phone.y, 0, H * .6), far = Math.hypot(Math.max(px, W - px), Math.max(py, H - py));
@@ -257,9 +287,11 @@ function onScroll(force) {
     story.style.backgroundColor = footColor = c * far >= Math.hypot(W / 2 - px, H - py) ? next : COLORS[i];
     wipe.style.visibility = c > 0 && c < 1 ? 'visible' : 'hidden';
     wipe.style.backgroundColor = next;
-    wipe.style.clipPath = `circle(${c * far}px at ${px}px ${py}px)`;
+    /* en táctil es un disco que crece en la GPU; recortar toda la pantalla obligaba a repintarla en cada cuadro */
+    if (touch) wipe.style.transform = `translate3d(${px - 256}px,${py - 256}px,0) scale(${Math.max(c * far, .5) / 256})`;
+    else wipe.style.clipPath = `circle(${c * far}px at ${px}px ${py}px)`;
     const { x: hx, y: hy, dn } = pose.halo, d = mix(pose.halo.d, dn, night);
-    halo.style.transform = `translate(${hx - d / 2}px,${hy - d / 2}px) scale(${d / 800})`;
+    halo.style.transform = `translate(${hx - d / 2}px,${hy - d / 2}px) scale(${d / haloD})`;
     halo.style.transformOrigin = '0 0';
     halo.style.opacity = mix(clamp(t * 2 - 1, 0, 1), 1, night) * (1 - Math.sin(e * Math.PI) ** 2);
     if (glow !== Math.round(t)) halo.style.setProperty('--glow', `var(--g${glow = Math.round(t)})`);
@@ -271,32 +303,30 @@ function onScroll(force) {
     const now = Math.round(t);
     if (now !== shown) { shown = now; enter(now); }
   }
+  if (atEnd && spot.end - scrollY < spot.vh * .6) met = true;
   footStrip(y < spot.storyH - H ? footColor : '');
   tone();
-}
-
-/* sin WebGL: mismas posiciones, en 2D */
-function standPoster({ x, y, h }) { poster.style.transform = `translate(${x - h * .44}px,${y - h}px) scale(${h / 817})`; }
-function flat({ phone, tito }) {
-  const s = (phone.h * (3.895 / 4.045)) / 844;
-  screen.style.transform = `translate(${phone.x - 195 * s}px,${phone.y - 422 * s}px) scale(${s}) rotate(${phone.rz}rad)`;
-  standPoster(tito);
 }
 
 const navLinks = $$('.nav a');
 let navCur = null, footSeen = null;
 function tone() {
   const y = scrollY;
-  let k = 'ink', solid = false, cur = '';
+  let k = 'ink', solid = false, cur = '', sheet = pageBg;
   if (spot.end - y <= spot.line) { k = 'white'; cur = 'descargar'; }
   else if (spot.banks - y > spot.line) { k = ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
-  else { solid = true; if (spot.priv - y < spot.vh * .5) cur = 'privacidad'; }
+  else {
+    solid = true;
+    const mid = y + spot.vh * .5, line = y + spot.line;
+    cur = mid > spot.voices ? 'resenas' : mid > spot.plans ? 'planes' : mid > spot.priv ? 'privacidad' : '';
+    sheet = line >= spot.voices ? COLORS[0] : line >= spot.plans ? COLORS[1] : pageBg;
+  }
   if (top.dataset.tone !== k) top.dataset.tone = k;
   /* la barra superior de Safari toma este color */
-  const bar = k === 'white' && cur === 'descargar' ? endBg : solid ? pageBg : COLORS[barIdx] || pageBg;
-  if (bar !== barColor) { barColor = bar; themeMeta.content = bar; root.style.setProperty('--bar', bar); }
+  const bar = k === 'white' && cur === 'descargar' ? endBg : solid ? sheet : COLORS[barIdx] || pageBg;
+  if (bar !== barColor) { barColor = bar; themeMeta.content = bar; top.style.setProperty('--bar', bar); }
   /* con el pie de página a la vista, lo que asoma por debajo es de su color */
-  const foot = spot.foot - y < spot.vh ? live['--foot'] : '';
+  const foot = (spot.foot - y < spot.vh && live['--foot']) || bar;
   if (foot !== footSeen) document.body.style.backgroundColor = footSeen = foot;
   top.toggleAttribute('data-solid', solid);
   if (cur === navCur) return;
@@ -306,7 +336,7 @@ function tone() {
 
 function say(i) {
   if (i === said) return;
-  if (said === 1) scene?.dropMail();
+  if (said === 1) scene.dropMail();
   said = i;
   veil();
   panels.forEach((p, k) => { p.classList.toggle('on', k === i); p.inert = k !== i; });
@@ -314,7 +344,6 @@ function say(i) {
 
 /* en celular, el pie del teléfono se funde con el fondo para que Tito y los controles se lean */
 function veil() {
-  if (!scene) return;
   const on = mobile && !atEnd && said >= 0;
   scene.setVeil(on ? COLORS[said] : null, on ? veilTop[said] : null);
 }
@@ -325,13 +354,13 @@ function enter(i) {
   $$('#tabs a').forEach((a) => (+a.dataset.t === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   if (active === i) return;
   active = i;
-  if (i !== 1) scene?.dropMail();
+  if (i !== 1) scene.dropMail();
   if (atEnd) return;
-  if (i === 0) scene?.setMood('wave');
-  if (i === 1) { scene?.setMood('curious'); }
-  if (i === 2) scene?.setMood(step >= MOVES.length ? 'happy' : 'curious');
+  if (i === 0) scene.setMood('wave');
+  if (i === 1) { scene.setMood('curious'); }
+  if (i === 2) scene.setMood(step >= MOVES.length ? 'happy' : 'curious');
   if (i === 3) goals();
-  if (i === 4) scene?.setMood('happy');
+  if (i === 4) scene.setMood('happy');
 }
 
 /* ---------- pantalla 0 · Resumen ---------- */
@@ -344,7 +373,7 @@ bars.addEventListener('click', (e) => {
   [...bars.children].forEach((x) => x.setAttribute('aria-pressed', x === b));
   $('#dayAmt').textContent = money(v);
   $('#dayLbl').textContent = `${d} ${n} dic` + (i === 6 ? ' · Hoy' : '');
-  scene?.setMood(v > 85 ? 'worried' : 'happy', 1600);
+  scene.setMood(v > 85 ? 'worried' : 'happy', 1600);
 });
 $('#eye').addEventListener('click', (e) => {
   const on = screen.classList.toggle('masked');
@@ -397,7 +426,7 @@ function leave(n) {
   stackNotifs();
   setTimeout(() => n.remove(), reduced ? 0 : 400);
 }
-const feel = (mood, ms) => { if (shown === 1 && !atEnd) scene?.setMood(mood, ms); };
+const feel = (mood, ms) => { if (shown === 1 && !atEnd) scene.setMood(mood, ms); };
 
 /* Los tres primeros correos van con el scroll: llegan al bajar y se devuelven al subir.
    Cada uno empieza a volar en su punto (en pantallas desde que el capítulo está en su sitio) y tarda FLIGHT en llegar.
@@ -406,7 +435,7 @@ const STARTS = [-.2, .16, .52], FLIGHT = .32;
 const arrived = STARTS.map(() => ({ stage: 0, el: null }));
 function scrollMails(d) {
   const to = STARTS.map((s) => clamp((d - s) / FLIGHT, 0, 1.4));
-  scene ? scene.mailTo(to) : to.forEach((p, k) => paintMail(k, p));
+  scene.mailTo(to);
 }
 function paintMail(k, p) {
   const a = arrived[k], was = a.stage, s = p >= 1.35 ? 2 : p >= .97 ? 1 : 0;
@@ -434,7 +463,7 @@ async function arrive() {
   turn(n, m, true);
   feel('happy', 1300);
 }
-const mail = () => (scene ? scene.sendMail(arrive) : arrive());
+const mail = () => scene.sendMail(arrive);
 $('#mailBtn').addEventListener('click', mail);
 
 /* ---------- pantalla 2 · clasificar ---------- */
@@ -482,8 +511,8 @@ async function classify(cat, el) {
   paintStep();
   const left = MOVES.length - step;
   hint.textContent = !left ? 'Listo, todo quedó ordenado' : `${name} va a ${cat}${keep ? ' desde ahora' : ''} · ${left === 1 ? 'queda 1' : 'quedan ' + left}`;
-  scene?.setMood('celebrate', left ? 1100 : 2600);
-  if (!left) scene?.twirl();
+  scene.setMood('celebrate', left ? 1100 : 2600);
+  if (!left) scene.twirl();
   if (focus) (left ? suggest : $('#again')).focus({ preventScroll: true });
   await wait(320);
   busy = false;
@@ -491,7 +520,7 @@ async function classify(cat, el) {
 suggest.addEventListener('click', () => classify(suggest.dataset.cat, suggest));
 grid.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) classify(b.dataset.cat, b); });
 remember.addEventListener('click', () => remember.setAttribute('aria-checked', remember.getAttribute('aria-checked') !== 'true'));
-$('#again').addEventListener('click', () => { step = 0; paintStep(); hint.textContent = 'Toca una categoría en el teléfono'; scene?.setMood('curious'); suggest.focus({ preventScroll: true }); });
+$('#again').addEventListener('click', () => { step = 0; paintStep(); hint.textContent = 'Toca una categoría en el teléfono'; scene.setMood('curious'); suggest.focus({ preventScroll: true }); });
 drawDeck();
 
 /* ---------- pantalla 3 · Metas ---------- */
@@ -520,7 +549,7 @@ function goals() {
   const now = $('.now', days);
   now.classList.toggle('r', today < 0);
   $('#greenCount').textContent = `${21 - REDS.length + (today >= 0 ? 1 : 0)} de 22`;
-  if (shown === 3 && !atEnd) scene?.setMood(m === 'calm' && v < 30 ? 'happy' : m);
+  if (shown === 3 && !atEnd) scene.setMood(m === 'calm' && v < 30 ? 'happy' : m);
 }
 spend.addEventListener('input', goals);
 $('#seg').addEventListener('click', (e) => {
@@ -556,15 +585,15 @@ debts.addEventListener('click', async (e) => {
   const row = b.closest('.li'), [n, , via] = PEOPLE[[...debts.children].indexOf(row)];
   b.dataset.s = 1; b.textContent = 'Avisado'; b.setAttribute('aria-label', `${n}: avisado`);
   debtHint.textContent = `Le recordamos a ${n}`;
-  scene?.setMood('curious', 1100);
+  scene.setMood('curious', 1100);
   await wait(1200);
   if (!row.isConnected) return;
   b.dataset.s = 2; b.textContent = 'Pagado'; b.setAttribute('aria-label', `${n}: pagado`);
   $('span', row).textContent = `Te pagó por ${via}`;
   owed -= 60; countOwed();
   debtHint.textContent = owed ? `${n} te pagó S/ 60` : 'Todos te devolvieron';
-  const joy = () => { if (shown === 4) scene?.setMood('celebrate', owed ? 1100 : 2600); };
-  scene ? scene.payCoin(joy) : joy();
+  const joy = () => { if (shown === 4) scene.setMood('celebrate', owed ? 1100 : 2600); };
+  scene.payCoin(joy);
   if (!owed) $('#debtAgain').hidden = false;
 });
 $('#debtAgain').addEventListener('click', (e) => { owed = 180; drawDebts(); countOwed(); e.currentTarget.hidden = true; debtHint.textContent = 'Toca «Recordar» en el teléfono'; });
@@ -573,29 +602,38 @@ drawDebts();
 /* ---------- mirada, inclinación y toque a Tito ---------- */
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 let lastMove = 0;
-addEventListener('pointermove', (e) => {
-  if (!scene || e.pointerType !== 'mouse') return;
+function aim(x, y, calm) {
   lastMove = performance.now();
   const box = (atEnd ? endStage : stage).getBoundingClientRect();
-  scene.lookAt(clamp(((e.clientX - box.left) / box.width) * 2 - 1, -1, 1), clamp(((e.clientY - box.top) / box.height) * 2 - 1, -1, 1), e.target.closest?.('#screen') ? 1 : 0);
-}, { passive: true });
+  scene.lookAt(clamp(((x - box.left) / box.width) * 2 - 1, -1, 1), clamp(((y - box.top) / box.height) * 2 - 1, -1, 1), calm);
+}
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') aim(e.clientX, e.clientY, e.target.closest?.('#screen') ? 1 : 0); }, { passive: true });
+/* en celular, Tito y el teléfono siguen al dedo, también mientras se desliza */
+for (const el of [story, endSec]) {
+  for (const n of ['touchstart', 'touchmove']) el.addEventListener(n, (e) => aim(e.touches[0].clientX, e.touches[0].clientY, e.target.closest('#screen') ? .5 : 0), { passive: true });
+  for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, () => scene.lookAt(0, 0, 1), { passive: true });
+}
 setInterval(() => {                                // sin mouse, Tito mira la app o a quien lo visita
-  if (!scene || document.hidden || performance.now() - lastMove < 2500) return;
+  if (document.hidden || performance.now() - lastMove < 2500) return;
   const toPhone = !atEnd && shown > 0 && Math.random() < .6;
   const side = mobile ? .35 : shown === 3 ? .7 : -.7;
   scene.lookAt(toPhone ? side : (Math.random() - .5) * .8, toPhone ? (mobile ? -.7 : 0) : (Math.random() - .5) * .4, 1);
 }, 1800);
+const buzz = () => { if (!reduced && touch) navigator.vibrate?.(10); };       // Android; Safari no lo tiene
 const POKES = ['celebrate', 'surprised', 'happy'];
 let pokes = 0;
+/* Tito va por delante del teléfono: si el toque cae sobre él, es suyo y no del botón que tapa */
 stage.addEventListener('click', (e) => {
-  if (!scene || e.target.closest('button,a,input,label')) return;
+  if (!e.detail || e.target.closest('.panel')) return;          // detail 0 = teclado
   const b = stage.getBoundingClientRect();
   if (!scene.hitTito(e.clientX - b.left, e.clientY - b.top)) return;
+  e.preventDefault(); e.stopPropagation();
   scene.setMood(POKES[pokes++ % POKES.length], 1300);
   if (pokes % 3 === 0) scene.twirl();
-});
+  buzz();
+}, true);
 if (fine) stage.addEventListener('pointermove', (e) => {
-  if (!scene || e.target.closest('button,a,input')) return;
+  if (e.target.closest('.panel :is(button,a,input)')) return;
   const b = stage.getBoundingClientRect();
   stage.style.cursor = scene.hitTito(e.clientX - b.left, e.clientY - b.top) ? 'pointer' : '';
 }, { passive: true });
@@ -612,33 +650,38 @@ function endPose() {
 function endGlow({ x, y, h }) {
   endStage.style.setProperty('--ex', x + 'px'); endStage.style.setProperty('--ey', y - h * .47 + 'px'); endStage.style.setProperty('--ed', h * 1.42 + 'px');
 }
+/* al final, Tito se resalta solo la primera vez que llegas y hasta que lo tocas */
+let calling = true, met = false;
 function toEnd(on) {
   if (on === atEnd) return;
   atEnd = on;
+  if (!on && met) calling = false;
+  scene.call(on && calling);
   (on ? endStage : stage).append(poster, canvas);
   veil();
   if (on) {
     const p = endPose();
     endGlow(p.tito);
-    if (scene) {
-      scene.resize(p.w, p.h); scene.snap(); scene.setPose(null, p.tito); scene.step(.001); scene.setMood('wave'); scene.rainCoins(9);
-    } else standPoster(p.tito);
+    scene.resize(p.w, p.h); scene.snap(); scene.setPose(null, p.tito); scene.step(.001); scene.setMood('wave'); scene.rainCoins(9);
   } else {
-    if (scene) { scene.resize(W, H); scene.snap(); }
+    scene.resize(W, H); scene.snap();
     active = shown = -1;
     onScroll(true);
+    scene.step(.001);                                           // cambiar de tamaño borra el lienzo: se pinta antes de que se vea
   }
 }
 endSec.addEventListener('click', (e) => {
-  if (e.target.closest('a') || !scene) return;
+  if (e.target.closest('a')) return;
+  calling = false; scene.call(false);
+  buzz();
   scene.setMood('celebrate', 1300); scene.rainCoins(8);
 });
 let seeStory = true, seeEnd = false;
 const io = new IntersectionObserver((es) => {
   es.forEach((e) => { if (e.target === story) seeStory = e.isIntersecting; else seeEnd = e.isIntersecting; });
   if (seeEnd !== seeStory) toEnd(seeEnd);
-  scene?.run(seeStory || seeEnd);
-});
+  scene.run(seeStory || seeEnd);
+}, { rootMargin: '25% 0px' });                                 // un poco antes de que se vean
 io.observe(story); io.observe(endSec);
 
 /* ---------- bancos: monedas con física ---------- */
@@ -733,12 +776,123 @@ io.observe(story); io.observe(endSec);
   once.observe(list);
 })();
 
+/* ---------- planes: el plan lo elige el CSS (:has); aquí solo baja el papel, tanto como creció ---------- */
+const nearIo = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('near', e.isIntersecting)));
+nearIo.observe($('#planes')); nearIo.observe($('#resenas'));
+(function printer() {
+  const paper = $('#ticket');
+  let h = 0;
+  new ResizeObserver(() => { h = paper.offsetHeight; }).observe(paper);
+  $('#planPick').addEventListener('change', () => {
+    buzz();
+    if (reduced) return;
+    const feed = Math.max(paper.offsetHeight - h, 44);
+    paper.animate([{ transform: `translateY(${-feed}px)` }, { transform: 'none' }], { duration: clamp(feed * 1.6, 280, 620), easing: 'cubic-bezier(.22,.8,.2,1)' });
+  });
+})();
+
+/* ---------- reseñas ---------- */
+(function voices() {
+  const real = REVIEWS.filter((v) => !v.ejemplo), list = real.length ? real : REVIEWS;
+  const tag = (name, text) => { const e = document.createElement(name); e.textContent = text; return e; };   // siempre como texto: lo escribe la gente
+  $('#voices').append(...list.map((v) => {
+    const li = document.createElement('li'), fig = document.createElement('figure'), quote = document.createElement('blockquote'), stars = document.createElement('span'), by = document.createElement('figcaption');
+    stars.className = 'stars';
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', `${v.estrellas} de 5 estrellas`);
+    stars.innerHTML = [1, 2, 3, 4, 5].map((n) => `<svg${n > v.estrellas ? ' class="no"' : ''}><use href="#star"/></svg>`).join('');
+    quote.append(stars, tag('p', v.texto));
+    by.append(tag('b', v.nombre), ` ${v.lugar || ''} `);
+    if (v.ejemplo || v.de) by.append(tag('em', v.ejemplo ? 'Ejemplo' : v.de));
+    fig.append(quote, by); li.append(fig);
+    return li;
+  }));
+  if (real.length) {
+    $('#resenasT').textContent = 'Lo que dicen quienes ya la usan.';
+    $('#voicesLead').textContent = 'Las publicamos con las estrellas que nos pusieron.';
+  }
+})();
+(function rate() {
+  const ASK = ['¿Qué salió mal?', '¿Qué fue lo que más te molestó?', '¿Qué le falta?', '¿Qué la haría de cinco?', '¿Qué es lo que más te sirve?'];
+  const form = $('#rate'), row = $('#rateRow'), more = $('#rateMore'), msg = $('#rateMsg'), copy = $('#rateCopy'), send = $('#rateSend'), stars = $$('input', row);
+  if (REVIEW_TO.envio) { $('#rateSendT').textContent = 'Enviar reseña'; msg.textContent = 'La leemos antes de publicarla.'; }
+  const paint = () => {
+    const n = stars.findIndex((s) => s.checked) + 1;
+    more.hidden = !n;
+    if (!n) return;
+    form.style.setProperty('--s', n);
+    $('#rateAsk').textContent = ASK[n - 1];
+  };
+  paint();
+  row.addEventListener('change', () => { buzz(); paint(); });
+
+  /* también se puede pasar el pulgar por encima; un toque simple lo resuelve el botón nativo */
+  let x0 = null, y0 = 0;
+  row.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
+  row.addEventListener('pointermove', (e) => {
+    if (x0 === null || Math.abs(e.clientX - x0) < Math.max(8, Math.abs(e.clientY - y0) * 1.5)) return;   // en diagonal, es scroll
+    const r = row.getBoundingClientRect(), star = stars[clamp(Math.floor((e.clientX - r.left) / r.width * 5), 0, 4)];
+    if (star.checked) return;
+    star.checked = true;
+    buzz(); paint();
+  });
+  ['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { x0 = null; }));
+
+  const data = () => {
+    const d = new FormData(form);
+    return { estrellas: +d.get('estrellas'), comentario: d.get('comentario').trim(), nombre: d.get('nombre').trim(), publicar: d.has('publicar') };
+  };
+  const letter = () => {
+    const d = data();
+    return [`${d.estrellas} de 5 estrellas`, '', d.comentario, '', `Nombre: ${d.nombre || '(sin nombre)'}`, `Pueden mostrarla en la página: ${d.publicar ? 'sí' : 'no'}`].join('\r\n');
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!REVIEW_TO.envio) {
+      location.href = `mailto:${REVIEW_TO.correo}?subject=${encodeURIComponent('Reseña de AlTanto')}&body=${encodeURIComponent(letter())}`;
+      msg.textContent = 'El mensaje va escrito en tu correo: solo falta que lo envíes.';
+      copy.hidden = false;
+      return;
+    }
+    send.disabled = true;
+    msg.textContent = 'Enviando…';
+    try {
+      const res = await fetch(REVIEW_TO.envio, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data()) });
+      if (!res.ok) throw new Error(res.status);
+      msg.textContent = 'Gracias, ya nos llegó. La leemos antes de publicarla.';
+      $('#rateText').value = '';
+    } catch {
+      msg.textContent = `No pudimos enviarla. Cópiala y mándala a ${REVIEW_TO.correo}.`;
+      copy.hidden = false;
+    }
+    send.disabled = false;
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(letter());
+      msg.textContent = `Copiado. Pégalo en un correo para ${REVIEW_TO.correo}`;
+    } catch { msg.textContent = `Escríbenos a ${REVIEW_TO.correo}`; }
+  });
+
+  $('#rateText').addEventListener('input', (e) => e.target.setCustomValidity(e.target.value.trim() ? '' : 'Cuéntanos algo, aunque sea corto.'));
+
+  $$('[data-review]').forEach((a) => {
+    const url = STORES[a.dataset.review];
+    if (!url) return;
+    a.href = url + (a.dataset.review === 'ios' ? (url.includes('?') ? '&' : '?') + 'action=write-review' : '');
+    a.hidden = $('#rateStores').hidden = false;
+  });
+})();
+
 /* ---------- arranque ---------- */
 function relayout() {
+  /* al girar el celular la historia cambia de alto: se vuelve al mismo punto, no a otra sección */
+  const h0 = H, at = h0 ? (scrollY - spot.story) / h0 : 0, inside = h0 && at > 0 && scrollY < spot.story + spot.storyH - h0;
   layout();
   measure();
-  if (atEnd) { const p = endPose(); endGlow(p.tito); scene?.resize(p.w, p.h); scene?.setPose(null, p.tito); }
-  else scene?.resize(W, H);
+  if (inside && Math.abs(H - h0) > h0 * .2) scrollTo({ top: spot.story + at * H, behavior: 'instant' });
+  if (atEnd) { const p = endPose(); endGlow(p.tito); scene.resize(p.w, p.h); scene.setPose(null, p.tito); }
+  else scene.resize(W, H);
   onScroll(true);
   veil();
 }
@@ -749,44 +903,134 @@ function toHash() {
   const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
   if (el && !userMoved) el.scrollIntoView({ behavior: 'instant' });
 }
-/* mientras baja el 3D se ve la versión 2D completa, en las mismas posiciones */
+/* mientras baja el 3D se ve la versión ligera, en las mismas posiciones y con las mismas reacciones */
+const flat2d = createFlat({ screen, shell: $('#shell'), poster, veil: $('#flatVeil'), reduced, onMail: paintMail });
+scene = flat2d;
 stage.classList.add('flat'); screen.classList.add('show');
 live = PAL[isDark() ? 'dark' : 'light']; night = isDark() ? 1 : 0;
 readColors(); paintTheme(); relayout(); toHash();
+scene.snap(); scene.step(.001); scene.run(true);
 addEventListener('scroll', () => onScroll(), { passive: true });
 new ResizeObserver(relayout).observe(stage);
 new ResizeObserver(() => { measure(); tone(); }).observe(document.body);
 addEventListener('resize', () => { spot.vh = innerHeight; }, { passive: true });
 document.fonts?.ready.then(() => { relayout(); toHash(); });
 
+/* Con ?debug, un panel dice en pantalla si va en 3D o en 2D y por qué: para revisarlo en un celular sin cables. */
+const DEBUG = new URLSearchParams(location.search).has('debug'), diary = [];
+let hud = null;
+function note(msg) {
+  diary.push(`${(performance.now() / 1000).toFixed(1)}s ${msg}`);
+  root.dataset.last3d = msg;
+  if (!DEBUG) return;
+  if (!hud) {
+    hud = document.createElement('pre');
+    hud.className = 'hud';
+    document.body.append(hud);
+    addEventListener('error', (e) => note('error: ' + e.message));
+    addEventListener('unhandledrejection', (e) => note('promesa: ' + e.reason));
+    document.addEventListener('visibilitychange', () => note(document.hidden ? 'oculta' : 'visible'));
+    setInterval(paintHud, 1000);
+  }
+  paintHud();
+}
+function paintHud() {
+  hud.textContent = [`${VER || 'sin versión'} · ${scene.flat ? '2D' : '3D'} · fallos ${fails}/${LIMIT}`,
+    scene.flat ? '' : `nitidez ${scene.quality} · ${scene.pace.toFixed(0)} ms · ${canvas.width}×${canvas.height}`, ...diary.slice(-8)].filter(Boolean).join('\n');
+}
+
+/* El 3D entra cuando está listo y, si se cae, se levanta solo. iOS quita la memoria gráfica al cambiar de app:
+   primero se espera a que la devuelva; si no llega en 4 s, se estrena otro lienzo.
+   Tras 3 fallos seguidos sigue en 2D y lo intenta una vez por minuto, o en cuanto vuelve la red: nunca se rinde del todo. */
+const LIMIT = 3;
+let turn3d = 0, fails = 0, flaps = 0, since3d = 0, kept = null, backTimer = 0, steady = 0;
+const whenVisible = () => new Promise((ok) => {
+  if (!document.hidden) { ok(); return; }
+  const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); ok(); } };
+  document.addEventListener('visibilitychange', f);
+});
 async function boot() {
+  const mine = ++turn3d;
+  let s = null;
+  note('arranque');
   try {
-    const { createScene } = await import('./scene.js');
-    const s = await createScene({
-      canvas, reduced, onSlow: goFlat, onMail: paintMail,
+    const { createScene } = await import(`./scene.js${VER}${fails ? (VER ? '&' : '?') + 'r=' + fails : ''}`);
+    await whenVisible();                                        // en segundo plano, iOS no da memoria gráfica
+    if (mine !== turn3d) return;
+    s = await createScene({
+      canvas, reduced, motion: { MOODS, SWAY }, version: VER, onMail: paintMail, onLost, onBack,
+      onSlow: () => { ++turn3d; drop3d('demasiado lento'); goFlat(true); },
       onScreen(css) { screen.classList.toggle('show', !!css); if (css) screen.style.transform = css; },
     });
-    scene = s;
-    stage.classList.remove('flat');
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); goFlat(); });
-    relayout();
-    scene.snap(); scene.dropMail();
-    const i = active; active = -1; enter(Math.max(0, i)); veil();
-    scene.step(.016);
-    root.classList.add('ready');
-    scene.run(seeStory || seeEnd);
-    if (new URLSearchParams(location.search).has('debug')) window.__scene = scene;
+    if (mine !== turn3d) { s.dispose(); return; }
+    kept = s;
+    adopt(s);
+    note('3D listo');
   } catch (err) {
-    console.warn('AlTanto: sin 3D, se muestra la versión 2D.', err);
-    goFlat();
+    if (s && s !== kept) s.dispose();
+    if (mine === turn3d) retry(err);
   }
 }
-function goFlat() {
-  scene?.run(false); scene = null;
+function adopt(s) {
+  flat2d.hide();
+  scene = s;
+  stage.classList.remove('flat'); endStage.classList.remove('flat');
+  poster.style.visibility = '';
+  take();
+  root.classList.add('ready');
+  since3d = performance.now();
+  clearTimeout(steady);
+  steady = setTimeout(() => { fails = 0; }, 15000);
+  if (DEBUG) window.__scene = scene;
+}
+/* la escena que entra toma el lugar exacto de la que sale */
+function take() {
+  relayout(); scene.snap(); scene.dropMail();
+  const i = active; active = -1; enter(Math.max(0, i)); veil();
+  if (atEnd) scene.setMood('wave');
+  scene.call(atEnd && calling);
+  scene.step(.016);
+  scene.run(seeStory || seeEnd);
+}
+function goFlat(all) {
+  if (!scene.flat) scene.run(false);
   root.classList.remove('ready');
-  stage.classList.add('flat'); endStage.classList.add('flat');
-  screen.classList.add('show');
-  if (atEnd) standPoster(endPose().tito);
-  onScroll(true);
+  stage.classList.add('flat'); endStage.classList.add('flat'); screen.classList.add('show');
+  scene = flat2d;
+  scene.show(all);
+  take();
+}
+function drop3d(why) { clearTimeout(backTimer); clearTimeout(steady); kept?.dispose(); kept = null; note(why); }
+async function onLost() {
+  clearTimeout(steady);
+  flaps = performance.now() - since3d < 15000 ? flaps + 1 : 0;
+  goFlat();
+  note('el equipo quitó la memoria gráfica');
+  const mine = turn3d;
+  await whenVisible();
+  clearTimeout(backTimer);
+  const giveUp = () => { if (mine === turn3d && scene.flat) retry(new Error('la memoria gráfica no volvió')); };
+  /* si ya volvió y solo está calentando, se le da más tiempo */
+  backTimer = setTimeout(() => { if (kept && !kept.gl.isContextLost()) backTimer = setTimeout(giveUp, 6500); else giveUp(); }, 4000);
+}
+function onBack() {
+  if (!kept || !scene.flat) return;
+  clearTimeout(backTimer);
+  if (flaps > LIMIT) { flaps = 0; fails = LIMIT; retry(new Error('el 3D no se sostiene')); return; }
+  try { adopt(kept); note('memoria gráfica recuperada'); } catch (e) { retry(e); }
+}
+function retry(err) {
+  drop3d(`${err.name}: ${err.message}`);
+  console.warn('AlTanto: sin 3D por ahora.', err);
+  const mine = ++turn3d, last = ++fails > LIMIT;
+  goFlat(last);
+  if (last) note('2D por ahora');
+  const old = canvas;
+  canvas = old.cloneNode(false);                                // un lienzo que perdió su memoria no sirve para empezar de nuevo
+  old.replaceWith(canvas);
+  old.width = old.height = 0;
+  const go = () => { if (mine === turn3d) boot(); };
+  setTimeout(go, last ? 60000 : 800 * 2 ** (fails - 1));
+  if (last) addEventListener('online', go, { once: true });
 }
 boot();

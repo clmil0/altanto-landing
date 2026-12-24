@@ -1,7 +1,7 @@
 /* Escena 3D: Tito, el iPhone, los sobres y las monedas.
    El lienzo va encima del HTML. La «Pantalla» del modelo pinta transparente y deja ver
    (y tocar) la app en HTML que hay debajo, pero Tito sí puede taparla. */
-import * as T from './vendor/three.js';
+import * as T from './vendor/three.js?v=188';                  // la misma dirección que precarga index.html
 
 const V = 10;                                   // alto visible en unidades, en z = 0
 const FOV = 24;
@@ -14,81 +14,11 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/* Cada emoción es una pose de cuerpo entero, como en la lámina de la app.
-   l y r = aletas (ver WINGS) · mouth = boca · lid = párpado (0 abierto · 1 caído) · frown = ceño (+ molesto · − preocupado)
-   lean = inclinación en grados (+ hacia la derecha de quien mira) · nod = cabeceo (+ hacia abajo) · squash = encogido
-   kick = pata derecha en alto (0…1) · dull = ojos sin brillo */
-const MOODS = {
-  calm:      { l: 'join', r: 'join', mouth: 0 },
-  wave:      { l: 'side', r: 'high', mouth: .8, lean: -6, kick: .85 },
-  happy:     { l: 'up', r: 'up', mouth: .8, lean: -6, nod: -.03, kick: .9 },
-  celebrate: { l: 'high', r: 'high', mouth: .95, smile: 1, lean: -8, nod: -.05, kick: 1 },
-  surprised: { l: 'out', r: 'up', mouth: .95, lean: -3, nod: -.07, squash: -.03 },
-  curious:   { l: 'rest', r: 'chest', mouth: 0, lean: -5 },
-  worried:   { l: 'side', r: 'chin', mouth: 0, lean: 2, nod: .04, squash: .025, lid: .3, frown: -.34, drop: 1 },
-  angry:     { l: 'cross', r: 'under', mouth: 0, nod: .05, squash: .02, lid: .55, frown: .42, dull: 1 },
-};
-
 /* Resortes de la app (TitoAnimator): [rapidez en rad/s, amortiguación]. Lo pesado llega firme; lo blando rebota.
    Van en sus unidades: grados y puntos de lámina (100 = 1 unidad de la escena). */
 const SPRINGS = {
   bodyY: [24, .5], squash: [22, .4], lean: [12, .6], nod: [12, .6], tuft: [13, .34], wingL: [14, .42], wingR: [14, .42],
   lookX: [18, .75], lookY: [18, .75], beak: [22, .5], footL: [26, .6], footR: [26, .6], kick: [15, .5], lid: [22, .75], frown: [22, .75], arms: [15, .6],
-};
-
-/* Vaivén de cada emoción, con los tiempos de la app. tau = segundos en la pose; t = reloj; q = destino de los resortes */
-const wav = (t, period, shift = 0) => Math.sin(TAU * t / period + shift);
-const phase = (t, period) => ((t / period) % 1 + 1) % 1;
-const bump = (x, a, b) => (x > a && x < b ? Math.sin(Math.PI * (x - a) / (b - a)) : 0);
-const soft = (x) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
-const SWAY = {
-  calm(q, tau, t) {
-    q.squash += .014 * wav(t, 2.6); q.lean += 1.3 * wav(t, 6.8);
-    q.wingL += 2 * wav(t, 2.6, 1); q.wingR += 2 * wav(t, 2.6, 1.6);
-  },
-  happy(q, tau, t) {
-    const p = phase(t, .95);
-    q.bodyY += 7 * Math.sin(Math.PI * p); q.squash += .03 * Math.cos(TAU * p);
-    q.wingL += 7 * wav(t, .95, .6); q.wingR += 7 * wav(t, .95, 1.2);
-    q.lean += 2.5 * wav(t, 1.9); q.footR += .4 * wav(t, .95);
-  },
-  worried(q, tau, t) {
-    q.lean += 1.8 * wav(t, 2.4); q.squash += .012 * wav(t, 1.3);
-    q.lookX += .7 * Math.tanh(3 * wav(t, 1.9)); q.wingR += 2 + 2.5 * wav(t, .5);
-  },
-  angry(q, tau, t) {                                            // golpea el piso y se infla con cada latido
-    q.footL += bump(phase(t, .46), 0, .45);
-    const puff = Math.exp(-phase(t, 1.15) * 6);
-    q.squash -= .035 * puff; q.wingL -= 3 * puff; q.wingR -= 3 * puff;
-    q.lookX += .25 * wav(t, .2) * bump(phase(t, 3.4), 0, .18);
-  },
-  surprised(q, tau, t) {
-    if (tau < .4) q.bodyY += 24 * Math.sin(Math.PI * tau / .4);
-    const fade = Math.exp(-tau * 1.3);
-    q.bodyY += Math.sin(t * 40) * 1.2 * fade;
-    q.wingL += Math.sin(t * 31) * 6 * fade + 2 * wav(t, 1.2); q.wingR += Math.cos(t * 31) * 6 * fade + 2 * wav(t, 1.2, 1);
-    q.squash += .012 * wav(t, 1.2); q.beak += .05 * wav(t, 1.2);
-  },
-  curious(q, tau, t) {                                          // se ladea, se queda, y al otro lado
-    const side = Math.tanh(2.6 * wav(tau, 5.4));
-    q.lean += 2.6 * side; q.lookX += .5 * side;
-    q.wingR += 2 + 2.5 * wav(t, .9); q.squash += .012 * wav(t, 2.4);
-  },
-  celebrate(q, tau) {                                           // se estira al subir y se aplasta al caer
-    const p = phase(tau, .7);
-    q.bodyY += 30 * bump(p, 0, .62); q.squash += -.05 * bump(p, 0, .3) + .1 * bump(p, .62, 1);
-    q.wingL += 10 * wav(tau, .7, 1); q.wingR += 10 * wav(tau, .7, 1.6);
-    q.lean += 4 * wav(tau, 1.4);
-  },
-  wave(q, tau, t) {                                             // cuatro vaivenes y un respiro con la aleta en alto
-    const beat = .6, into = tau % 4.2, on = soft(into / .25) * soft((beat * 4 + .2 - into) / .35), off = 1 - on;
-    const swing = .5 - .5 * Math.cos(TAU * into / beat);
-    q.wingR += on * (4 + 21 * swing) + off * (3 + 2 * wav(t, 2.4));
-    q.lean += on * (1.6 - 1.4 * Math.cos(TAU * into / (beat * 2))) + off * .8 * wav(t, 4.8);
-    q.bodyY += 5 * on * Math.abs(Math.sin(Math.PI * into / beat));
-    q.squash += .022 * on * Math.cos(TAU * into / beat) + .014 * off * wav(t, 2.4);
-    q.wingL += 3 * on * swing + 1.5 * wav(t, 2.4, .8); q.footR += .35 * on * swing;
-  },
 };
 
 /* Poses de las aletas, sacadas de la lámina de la app. Se dan para la derecha; la izquierda es su espejo.
@@ -133,7 +63,13 @@ const QUALITY = [1, .8, .62, .48];
 const weak = (navigator.deviceMemory || 8) <= 4;   // no se miran los núcleos: Safari declara menos de los que tiene
 
 /* onSlow: ni con la nitidez mínima se mueve bien (por ejemplo, un navegador sin aceleración gráfica) */
-export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen, onSlow, onMail }) {
+/* onLost y onBack: el equipo quitó la memoria gráfica (iOS lo hace al cambiar de app) y la devolvió */
+export async function createScene({ canvas, motion, version = '', base = 'assets/', reduced = false, onScreen, onSlow, onMail, onLost, onBack }) {
+  const { MOODS, SWAY } = motion;
+  const life = new AbortController(), alive = { signal: life.signal };
+  let lost = false, ready = false, running = false, raf = 0;
+  const halt = () => { running = false; cancelAnimationFrame(raf); raf = 0; };
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; halt(); if (ready) onLost?.(); }, alive);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -143,10 +79,15 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   const camera = new T.PerspectiveCamera(FOV, 1, 4, 60);
   camera.position.z = DIST;
 
-  const pm = new T.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new T.RoomEnvironment(), .04, .1, 100, { size: 128 }).texture;
+  if (renderer.getContext().isContextLost()) { life.abort(); throw new Error('contexto perdido al nacer'); }
+  /* los reflejos del teléfono se dibujan una vez; si se pierde la memoria gráfica hay que rehacerlos */
+  function lightRoom() {
+    const pm = new T.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new T.RoomEnvironment(), .04, .1, 100, { size: 128 }).texture;
+    pm.dispose();
+  }
+  lightRoom();
   scene.environmentIntensity = .42;
-  pm.dispose();
   const key = new T.DirectionalLight(0xfffaf4, 1.8);
   key.position.set(-5, 8, 9);
   const rim = new T.DirectionalLight(0xffffff, 1.6);
@@ -156,10 +97,10 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   const loader = new T.TextureLoader();
   const tex = (url) => new Promise((ok) => loader.load(base + url, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => ok(null)));
   const [gltf, badge, ...logos] = await Promise.all([
-    new T.GLTFLoader().loadAsync(base + '3d/altanto.glb'),
+    new T.GLTFLoader().loadAsync(base + '3d/altanto.glb' + version),
     tex('icon-192.png'),
     ...['bcp', 'bbva', 'interbank', 'yape', 'plin', 'scotiabank'].map((n) => tex(`logos/${n}.webp`)),
-  ]);
+  ]).catch((e) => { life.abort(); renderer.dispose(); throw e; });
   const parts = {};
   gltf.scene.traverse((o) => { parts[o.name] ??= o; });
   const N = (name) => parts[name];
@@ -168,7 +109,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
      No usa las luces de la escena, que le lavaban el azul. */
   const bodyInv = { value: new T.Matrix4() };
   const vec = (hex) => { const n = parseInt(hex, 16), f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return new T.Vector3(f(n >> 16), f((n >> 8) & 255), f(n & 255)); };
-  const tap = { value: 0 }, TAP = vec('ffc233');               // en el cierre, donde Tito es lo que se toca, su filo late con los anillos (landing.css)
+  const tap = { value: 0 }, TAP = vec('ffc233');               // en el cierre, su filo late con los anillos (landing.css) mientras nadie lo haya tocado
   const TOP = vec('0c41c0'), LOW = vec('08289e');
   function paint(names, { rim = '020f5c', edge = 0, coat = false, shade = .3, sheen = 0, glow = 0 } = {}) {
     const m = N(names[0]).material.clone();
@@ -351,8 +292,8 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   tito.add(drop);
 
   /* ---------- estado ---------- */
-  let level = weak ? 1 : 0;
-  let W = 1, H = 1, u = 1, time = 0, last = 0, running = false, visible = true;
+  let level = weak ? 1 : 0, tick = 0, busy = 0, calling = false;
+  let W = 1, H = 1, u = 1, time = 0, last = 0, visible = true;
   let mood = 'wave', moodBack = null, moodUntil = 0, spin = 0, spinTo = 0;
   let shown = 'wave', since = 0, swapAt = 0, blinkStart = -10, blinkTwice = false, nextBlink = 2;
   const cur = { yaw: 0, pitch: 0, tiltX: 0, tiltY: 0 };
@@ -398,6 +339,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   }
   function burst() {
     if (!live.tito) return;
+    busy = performance.now() + 1400;
     const s = live.tito.s;
     stars.forEach((o, i) => {
       const a = (i / stars.length) * TAU + rand(-.2, .2);
@@ -647,8 +589,8 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
 
   /* Mide el ritmo real por tramos de ~0,7 s. Si va lento, primero prueba unos cuadros sin dibujar: si el ritmo sigue igual,
      el freno no es el 3D (el ahorro de batería del iPhone, por ejemplo, fija 30 cuadros) y la nitidez no se toca.
-     Si sí es el 3D, baja la nitidez escalón por escalón. */
-  const pace = { gaps: [], total: 0, skip: 12, slow: 21, mean: 0, rest: 0, tested: false, done: false };
+     Si sí es el 3D, baja la nitidez escalón por escalón. Solo pasa a 2D si sigue muy lento varios tramos seguidos. */
+  const pace = { gaps: [], total: 0, skip: 12, slow: 21, mean: 0, rest: 0, bad: 0, tested: false, done: false };
   const again = () => { pace.gaps = []; pace.total = 0; };
   function govern(gap) {
     if (pace.done) return;
@@ -659,31 +601,30 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       if (--pace.rest) return;
       const free = pace.gaps.slice(1).sort((a, b) => a - b)[2];  // el primero aún arrastra el dibujo anterior
       again();
-      if (free > pace.mean * .8) pace.slow = pace.mean * 1.3; else lower();
+      if (free > pace.mean * .8) { pace.slow = pace.mean * 1.3; pace.recheck ??= performance.now() + 8000; } else lower();   // se revisa una vez más: pudo ser un tirón al cargar
       return;
     }
     if (pace.total < 700 || pace.gaps.length < 6) return;
     pace.mean = (pace.total - Math.max(...pace.gaps)) / (pace.gaps.length - 1);   // sin el peor: un tirón suelto no cuenta
     again();
-    if (pace.mean < pace.slow) return;
-    if (pace.tested) lower(); else { pace.tested = true; pace.rest = 6; }
+    if (pace.recheck && performance.now() > pace.recheck) { pace.recheck = 0; pace.slow = 21; pace.tested = false; }
+    if (pace.mean < pace.slow) { pace.bad = 0; return; }
+    if (pace.tested) lower(); else if (performance.now() > busy) { pace.tested = true; pace.rest = 6; }   // la prueba, solo en reposo: congela un instante
   }
   function lower() {
-    const least = QUALITY.length - 1;
-    if (level === least) {
-      pace.done = true;
-      if (pace.mean > 55) onSlow?.();
+    if (level === QUALITY.length - 1) {
+      if (pace.mean > 60 && ++pace.bad >= 4) { pace.done = true; onSlow?.(); }
       return;
     }
-    level = pace.mean > 70 ? least : level + 1;
+    level++;
     pace.skip = 4;
     resize(W, H);
+    last = 0;                                                    // cambiar de tamaño borra el lienzo: hay que pintar ya
   }
 
-  let tick = 0, busy = 0;
   function frame(now) {
     if (!running) return;
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
     if (tick) govern(now - tick);
     tick = now;
     if (!running || pace.rest) return;
@@ -718,26 +659,53 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       c.normal.set(0, -1, 0).transformDirection(lid.matrixWorld);
       c.constant = -c.normal.dot(v3.setFromMatrixPosition(lid.matrixWorld));
     });
-    tap.value = pose.phone ? 0 : reduced ? .5 : .5 - .5 * Math.cos(TAU * performance.now() / 1400);
+    tap.value = damp(tap.value, !calling || pose.phone ? 0 : reduced ? .5 : .5 - .5 * Math.cos(TAU * performance.now() / 1400), 14, dt);
     renderer.render(scene, camera);
     syncScreen();
   }
+  /* un solo bucle a la vez: al esconderse se cancela el cuadro pendiente. Antes quedaba uno de más por cada ida y vuelta */
   function run(on) {
     visible = on;
-    const should = visible && !document.hidden;
-    if (should && !running) { running = true; tick = 0; last = performance.now(); requestAnimationFrame(frame); }
-    if (!should) running = false;
+    if (!ready || !visible || document.hidden || lost || life.signal.aborted) { halt(); return; }
+    if (running) return;
+    running = true; tick = 0; last = performance.now();
+    again(); pace.skip = 12; pace.rest = 0;
+    raf = requestAnimationFrame(frame);
   }
-  document.addEventListener('visibilitychange', () => run(visible));
+  document.addEventListener('visibilitychange', () => run(visible), alive);
 
   /* los sombreadores se compilan aparte, sin congelar la página, y ninguno queda para el primer sobre o la primera moneda */
-  await renderer.compileAsync(scene, camera);
+  const warm = () => Promise.race([renderer.compileAsync(scene, camera), new Promise((ok) => setTimeout(ok, 6000))]);
+  await warm();
+  if (lost) { life.abort(); renderer.dispose(); throw new Error('contexto perdido durante la carga'); }
+  ready = true;
+  /* three.js rehace lo suyo (se registró antes que esto); faltan los reflejos y volver a calentar */
+  canvas.addEventListener('webglcontextrestored', async () => {
+    lost = false;
+    try {
+      renderer.setClearColor(0, 0);
+      lightRoom(); resize(W, H);
+      await warm();
+      if (!lost && !life.signal.aborted) onBack?.();
+    } catch { /* landing.js estrena otro lienzo si esto no vuelve a tiempo */ }
+  }, alive);
 
   return {
     mailTo(to) { busy = performance.now() + 500; guided.forEach((o, i) => { o.to = to[i]; }); },
     resize, run, setMood, sendMail, dropMail, payCoin, rainCoins, hitTito, step,
     get mood() { return mood; },
+    /* Tito llama la atención con el filo encendido, hasta que lo tocan */
+    call(on) { calling = on; },
     get quality() { return QUALITY[level]; },
+    get pace() { return pace.mean; },
+    get gl() { return renderer.getContext(); },
+    dispose() {
+      halt(); life.abort();
+      scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } });
+      const gl = renderer.getContext();
+      renderer.dispose();
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
     get live() { return live; },
     /* top en px; sin top, el velo se retira */
     setVeil(color, top) { fog.on = top != null; if (fog.on) { fog.top = top; veil.material.color.set(color); } },
