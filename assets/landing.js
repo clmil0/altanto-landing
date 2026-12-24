@@ -103,7 +103,7 @@ menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.close();
 const story = $('#story'), stage = $('#stage'), halo = $('#halo'), wipe = $('#wipe'), screen = $('#screen'), poster = $('#poster'), canvas = $('#gl');
 const panels = $$('.panel'), scrs = $$('.scr'), top = $('#top'), endSec = $('#descargar'), endStage = $('#endStage');
 const LAST = 4, SPAN = 1.3;                       // pantallas de scroll por capítulo
-let barIdx = 0, said = -2, veilTop = [0, 0];
+let barIdx = 0, glow = -1, said = -2, veilTop = [0, 0];
 let scene = null, W = 0, H = 0, poses = [], active = -1, shown = -1, atEnd = false, mobile = false, t = 0;
 
 let COLORS = [], pageBg = '', endBg = '', barColor = '';
@@ -111,6 +111,18 @@ const themeMeta = $('meta[name="theme-color"]');
 function readColors() {
   pageBg = live['--bg']; endBg = live['--end'];
   COLORS = [0, 1, 2, 3, 4].map((i) => live['--c' + i]);
+}
+
+/* Medidas que usa el scroll. Se toman una vez: leerlas en cada cuadro obligaba a recalcular la página entera. */
+const spot = { story: 0, storyH: 0, banks: 0, priv: 0, end: 0, foot: 0, line: 34, cut: 0, vh: innerHeight };
+function measure() {
+  const y = scrollY, at = (el) => el.getBoundingClientRect().top + y;
+  spot.story = at(story); spot.storyH = story.offsetHeight;
+  spot.banks = at($('#bancos')); spot.priv = at($('#privacidad'));
+  spot.end = at(endSec); spot.foot = spot.end + endSec.offsetHeight;
+  spot.line = parseFloat(getComputedStyle(root).getPropertyValue('--head')) / 2 || 34;
+  spot.cut = top.offsetHeight - panels[0].offsetTop - heroTitle.offsetTop;
+  spot.vh = innerHeight;
 }
 
 /* Todo se coloca en píxeles del escenario; la escena lo convierte a 3D. */
@@ -211,7 +223,7 @@ function footStrip(color) {
 /* el texto de la portada sube con el dedo, como en cualquier página, y se esfuma al llegar al menú */
 const heroTitle = $('.hero h1'), heroBtns = $('.hero .row-btn');
 function liftHero(y) {
-  const cut = y + top.offsetHeight - panels[0].offsetTop;
+  const cut = y + spot.cut;
   panels[0].style.transform = y ? `translateY(${-y}px)` : '';
   heroBtns.style.transform = y && mobile ? `translateY(${y}px)` : '';      // en celular van al pie: no suben sobre el teléfono
   heroTitle.style.maskImage = y ? `linear-gradient(transparent ${cut}px,#000 ${cut + Math.min(y, 34)}px)` : '';
@@ -219,7 +231,7 @@ function liftHero(y) {
 
 function onScroll(force) {
   if (!H) return;
-  const y = -story.getBoundingClientRect().top;
+  const y = scrollY - spot.story;
   const raw = clamp(y / (SPAN * H), 0, LAST), { i, e } = timeline(raw);
   if (!reduced) liftHero(i ? 0 : clamp(y, 0, H));
   const before = t;
@@ -240,7 +252,7 @@ function onScroll(force) {
     halo.style.transform = `translate(${hx - d / 2}px,${hy - d / 2}px) scale(${d / 800})`;
     halo.style.transformOrigin = '0 0';
     halo.style.opacity = mix(clamp(t * 2 - 1, 0, 1), 1, night) * (1 - Math.sin(e * Math.PI) ** 2);
-    halo.style.setProperty('--glow', `var(--g${Math.round(t)})`);
+    if (glow !== Math.round(t)) halo.style.setProperty('--glow', `var(--g${glow = Math.round(t)})`);
     /* la cabecera cambia de color cuando el círculo ya la cubre */
     top.toggleAttribute('data-wipe', c > 0 && c < 1);
     barIdx = c * far >= py - 30 ? Math.min(i + 1, LAST) : i;
@@ -249,32 +261,36 @@ function onScroll(force) {
     const now = Math.round(t);
     if (now !== shown) { shown = now; enter(now); }
   }
-  footStrip(y < story.offsetHeight - H ? footColor : '');
-  tone(y);
+  footStrip(y < spot.storyH - H ? footColor : '');
+  tone();
 }
 
 /* sin WebGL: mismas posiciones, en 2D */
+function standPoster({ x, y, h }) { poster.style.transform = `translate(${x - h * .44}px,${y - h}px) scale(${h / 817})`; }
 function flat({ phone, tito }) {
   const s = (phone.h * (3.895 / 4.045)) / 844;
   screen.style.transform = `translate(${phone.x - 195 * s}px,${phone.y - 422 * s}px) scale(${s}) rotate(${phone.rz}rad)`;
-  poster.style.transform = `translate(${tito.x - tito.h * .44}px,${tito.y - tito.h}px) scale(${tito.h / 817})`;
+  standPoster(tito);
 }
 
 const navLinks = $$('.nav a');
-function tone(y) {
-  const line = parseFloat(getComputedStyle(root).getPropertyValue('--head')) / 2 || 34;
+let navCur = null, footSeen = null;
+function tone() {
+  const y = scrollY;
   let k = 'ink', solid = false, cur = '';
-  const endTop = endSec.getBoundingClientRect().top, bankTop = $('#bancos').getBoundingClientRect().top;
-  if (endTop <= line) { k = 'white'; cur = 'descargar'; }
-  else if (bankTop > line) { k = ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
-  else { solid = true; if ($('#privacidad').getBoundingClientRect().top < innerHeight * .5) cur = 'privacidad'; }
+  if (spot.end - y <= spot.line) { k = 'white'; cur = 'descargar'; }
+  else if (spot.banks - y > spot.line) { k = ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
+  else { solid = true; if (spot.priv - y < spot.vh * .5) cur = 'privacidad'; }
   if (top.dataset.tone !== k) top.dataset.tone = k;
   /* la barra superior de Safari toma este color */
   const bar = k === 'white' && cur === 'descargar' ? endBg : solid ? pageBg : COLORS[barIdx] || pageBg;
   if (bar !== barColor) { barColor = bar; themeMeta.content = bar; root.style.setProperty('--bar', bar); }
   /* con el pie de página a la vista, lo que asoma por debajo es de su color */
-  document.body.style.backgroundColor = endSec.getBoundingClientRect().bottom < innerHeight ? live['--foot'] : '';
+  const foot = spot.foot - y < spot.vh ? live['--foot'] : '';
+  if (foot !== footSeen) document.body.style.backgroundColor = footSeen = foot;
   top.toggleAttribute('data-solid', solid);
+  if (cur === navCur) return;
+  navCur = cur;
   navLinks.forEach((a) => (a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }
 
@@ -559,7 +575,7 @@ function toEnd(on) {
     endGlow(p.tito);
     if (scene) {
       scene.resize(p.w, p.h); scene.snap(); scene.setPose(null, p.tito); scene.step(.001); scene.setMood('wave'); scene.rainCoins(9);
-    } else poster.style.transform = `translate(${p.tito.x - p.tito.h * .44}px,${p.tito.y - p.tito.h}px) scale(${p.tito.h / 817})`;
+    } else standPoster(p.tito);
   } else {
     if (scene) { scene.resize(W, H); scene.snap(); }
     active = shown = -1;
@@ -595,9 +611,19 @@ io.observe(story); io.observe(endSec);
     balls.forEach((b) => { b.r = Math.min(R * b.k, 92); b.el.style.width = b.el.style.height = b.r * 2 + 'px'; });
     wake();
   };
-  const wake = () => { awake = 240; if (on && !box.busy) { box.busy = true; requestAnimationFrame(tick); } };
-  function tick() {
+  let before = 0, owe = 0;
+  const wake = () => { awake = 240; if (on && !box.busy) { box.busy = true; before = 0; requestAnimationFrame(tick); } };
+  /* la física avanza a 60 pasos por segundo, vaya como vaya la pantalla: ni a cámara lenta ni al doble */
+  function tick(ms) {
     if (!on || awake <= 0) { box.busy = false; return; }
+    requestAnimationFrame(tick);
+    owe = Math.min(owe + (before ? (ms - before) * .06 : 1), 3);
+    before = ms;
+    if (owe < .9) return;
+    while (owe >= .9) { advance(); owe -= 1; }
+    for (const b of balls) b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px) rotate(${b.a}rad)`;
+  }
+  function advance() {
     let energy = 0;
     for (let s = 0; s < 2; s++) {
       for (const b of balls) {
@@ -619,11 +645,9 @@ io.observe(story); io.observe(endSec);
     for (const b of balls) {
       b.vx = clamp(b.vx * .992, -26, 26); b.vy = clamp(b.vy * .996, -30, 30); b.va *= .97; b.a += b.va;
       energy += Math.abs(b.vx) + Math.abs(b.vy);
-      b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px) rotate(${b.a}rad)`;
     }
     mouse.vx *= .8; mouse.vy *= .8;
     awake = energy > balls.length * .9 ? 90 : awake - 1;
-    requestAnimationFrame(tick);
   }
   box.addEventListener('pointermove', (e) => { const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; mouse.vx = clamp(x - mouse.x, -20, 20); mouse.vy = clamp(y - mouse.y, -20, 20); mouse.x = x; mouse.y = y; wake(); });
   const off = () => { mouse.x = mouse.y = -999; };
@@ -665,6 +689,7 @@ io.observe(story); io.observe(endSec);
 /* ---------- arranque ---------- */
 function relayout() {
   layout();
+  measure();
   if (atEnd) { const p = endPose(); endGlow(p.tito); scene?.resize(p.w, p.h); scene?.setPose(null, p.tito); }
   else scene?.resize(W, H);
   onScroll(true);
@@ -683,13 +708,15 @@ live = PAL[isDark() ? 'dark' : 'light']; night = isDark() ? 1 : 0;
 readColors(); paintTheme(); relayout(); toHash();
 addEventListener('scroll', () => onScroll(), { passive: true });
 new ResizeObserver(relayout).observe(stage);
+new ResizeObserver(() => { measure(); tone(); }).observe(document.body);
+addEventListener('resize', () => { spot.vh = innerHeight; }, { passive: true });
 document.fonts?.ready.then(() => { relayout(); toHash(); });
 
 async function boot() {
   try {
     const { createScene } = await import('./scene.js');
     const s = await createScene({
-      canvas, reduced,
+      canvas, reduced, onSlow: goFlat,
       onScreen(css) { screen.classList.toggle('show', !!css); if (css) screen.style.transform = css; },
     });
     scene = s;
@@ -712,6 +739,7 @@ function goFlat() {
   root.classList.remove('ready');
   stage.classList.add('flat'); endStage.classList.add('flat');
   screen.classList.add('show');
+  if (atEnd) standPoster(endPose().tito);
   onScroll(true);
 }
 boot();

@@ -25,6 +25,9 @@ Mientras uno esté vacío, su botón avisa «Muy pronto» al tocarlo.
 **Cambio de tema:** `setTheme` en `assets/landing.js` mezcla en vivo todos los colores de `[data-theme="dark"]`. Un color nuevo se
 declara en los dos temas del CSS y ya entra en el fundido. No usar View Transitions: en Safari hacía parpadear el teléfono y las barras.
 
+**Rendimiento:** la escena mide su ritmo y baja la nitidez del lienzo si el 3D va lento (`QUALITY` y `govern` en `assets/scene.js`);
+si ni así alcanza, pasa a la versión 2D. Con `?debug`, `__scene.quality` dice la nitidez actual (1 = completa).
+
 Sin WebGL se muestra a Tito y el teléfono en 2D, y con «Reducir movimiento» no hay giros ni animaciones.
 
 ## Regenerar los modelos

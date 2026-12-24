@@ -108,7 +108,32 @@ const WINGS = {
   high:  { turn: [-3, 30], size: .95, aim: [[.72, .6, .1], [.5, .86, .06], [.18, 1, .02]], face: [0, 0, 1] },
 };
 
-export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen }) {
+/* Pinta solo lo que Tito usa: textura, normal y recorte. El sombreador completo de three.js calculaba luces y
+   reflejos que aquí se descartan, y tardaba más en compilar. */
+const TITO_FRAG = `
+uniform vec3 diffuse; uniform float opacity; varying vec3 vViewPosition;
+#include <common>
+#include <uv_pars_fragment>
+#include <map_pars_fragment>
+#include <normal_pars_fragment>
+#include <clipping_planes_pars_fragment>
+void main() {
+  vec4 diffuseColor = vec4(diffuse, opacity);
+  #include <clipping_planes_fragment>
+  #include <map_fragment>
+  #include <normal_fragment_begin>
+  vec3 outgoingLight;
+  #include <opaque_fragment>
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+/* Nitidez del lienzo, de mejor a más liviana. Si el equipo no llega, baja un escalón (ver «govern»). */
+const QUALITY = [1, .8, .62, .48];
+const weak = (navigator.deviceMemory || 8) <= 4;   // no se miran los núcleos: Safari declara menos de los que tiene
+
+/* onSlow: ni con la nitidez mínima se mueve bien (por ejemplo, un navegador sin aceleración gráfica) */
+export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen, onSlow }) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -119,7 +144,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   camera.position.z = DIST;
 
   const pm = new T.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture;
+  scene.environment = pm.fromScene(new T.RoomEnvironment(), .04, .1, 100, { size: 128 }).texture;
   scene.environmentIntensity = .42;
   pm.dispose();
   const key = new T.DirectionalLight(0xfffaf4, 1.8);
@@ -151,7 +176,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       Object.assign(sh.uniforms, { bodyInv, uTop: { value: TOP }, uLow: { value: LOW }, uRim: { value: vec(rim) }, uK: { value: new T.Vector3(edge, shade, sheen) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 bodyInv; varying float vTall;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvTall = (bodyInv * modelMatrix * vec4(transformed, 1.)).y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTop, uLow, uRim, uK; varying float vTall;')
+      sh.fragmentShader = TITO_FRAG.replace('#include <common>', '#include <common>\nuniform vec3 uTop, uLow, uRim, uK; varying float vTall;')
         .replace('#include <opaque_fragment>', `
           vec3 ink = ${coat ? 'mix(uLow, uTop, clamp(vTall / 3.3, 0., 1.))' : 'diffuseColor.rgb'};
           vec3 nV = normalize(normal), eV = normalize(vViewPosition);
@@ -323,6 +348,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   tito.add(drop);
 
   /* ---------- estado ---------- */
+  let level = weak ? 1 : 0;
   let W = 1, H = 1, u = 1, time = 0, last = 0, running = false, visible = true;
   let mood = 'wave', moodBack = null, moodUntil = 0, spin = 0, spinTo = 0;
   let shown = 'wave', since = 0, swapAt = 0, blinkStart = -10, blinkTwice = false, nextBlink = 2;
@@ -337,7 +363,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
 
   function resize(w, h) {
     W = w; H = h; u = V / H;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.75) * QUALITY[level]);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -408,11 +434,16 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     });
   }
 
-  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  /* Tito, para el mouse y el dedo, es un óvalo: probar sus miles de triángulos en cada movimiento era lento */
+  const ray = new T.Raycaster(), ndc = new T.Vector2(), inv = new T.Matrix4(), OVAL = new T.Vector3(1.4, 1.85, 1.2);
   function hitTito(x, y) {
     if (!tito.visible) return false;
     ray.setFromCamera(ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2), camera);
-    return ray.intersectObject(titoModel, true).length > 0;
+    const { origin: o, direction: d } = ray.ray.applyMatrix4(inv.copy(titoModel.matrixWorld).invert());
+    o.y -= OVAL.y;
+    o.divide(OVAL); d.divide(OVAL);
+    const b = o.dot(d);
+    return b * b >= d.dot(d) * (o.dot(o) - 1);
   }
 
   /* ---------- cuadro ---------- */
@@ -590,9 +621,50 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     }
   }
 
+  /* Mide el ritmo real por tramos de ~0,7 s. Si va lento, primero prueba unos cuadros sin dibujar: si el ritmo sigue igual,
+     el freno no es el 3D (el ahorro de batería del iPhone, por ejemplo, fija 30 cuadros) y la nitidez no se toca.
+     Si sí es el 3D, baja la nitidez escalón por escalón. */
+  const pace = { gaps: [], total: 0, skip: 12, slow: 21, mean: 0, rest: 0, tested: false, done: false };
+  const again = () => { pace.gaps = []; pace.total = 0; };
+  function govern(gap) {
+    if (pace.done) return;
+    if (gap > 1000) { again(); return; }                        // venía de otra pestaña
+    if (pace.skip > 0) { pace.skip--; return; }
+    pace.gaps.push(gap); pace.total += gap;
+    if (pace.rest) {
+      if (--pace.rest) return;
+      const free = pace.gaps.slice(1).sort((a, b) => a - b)[2];  // el primero aún arrastra el dibujo anterior
+      again();
+      if (free > pace.mean * .8) pace.slow = pace.mean * 1.3; else lower();
+      return;
+    }
+    if (pace.total < 700 || pace.gaps.length < 6) return;
+    pace.mean = (pace.total - Math.max(...pace.gaps)) / (pace.gaps.length - 1);   // sin el peor: un tirón suelto no cuenta
+    again();
+    if (pace.mean < pace.slow) return;
+    if (pace.tested) lower(); else { pace.tested = true; pace.rest = 6; }
+  }
+  function lower() {
+    const least = QUALITY.length - 1;
+    if (level === least) {
+      pace.done = true;
+      if (pace.mean > 55) onSlow?.();
+      return;
+    }
+    level = pace.mean > 70 ? least : level + 1;
+    pace.skip = 4;
+    resize(W, H);
+  }
+
+  let tick = 0, busy = 0;
   function frame(now) {
     if (!running) return;
     requestAnimationFrame(frame);
+    if (tick) govern(now - tick);
+    tick = now;
+    if (!running || pace.rest) return;
+    /* en reposo bastan 60 cuadros aunque la pantalla dé 120, y sin animaciones, muchos menos */
+    if (now > busy && now - last < (reduced ? 100 : 10)) return;
     const dt = Math.min(.05, (now - last) / 1000 || .016);
     last = now;
     step(dt);
@@ -628,18 +700,22 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   function run(on) {
     visible = on;
     const should = visible && !document.hidden;
-    if (should && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    if (should && !running) { running = true; tick = 0; last = performance.now(); requestAnimationFrame(frame); }
     if (!should) running = false;
   }
   document.addEventListener('visibilitychange', () => run(visible));
 
+  /* los sombreadores se compilan aparte, sin congelar la página, y ninguno queda para el primer sobre o la primera moneda */
+  await renderer.compileAsync(scene, camera);
+
   return {
     resize, run, setMood, sendMail, dropMail, payCoin, rainCoins, hitTito, step,
     get mood() { return mood; },
+    get quality() { return QUALITY[level]; },
     get live() { return live; },
     /* top en px; sin top, el velo se retira */
     setVeil(color, top) { fog.on = top != null; if (fog.on) { fog.top = top; veil.material.color.set(color); } },
-    setPose(phonePose, titoPose) { pose.phone = phonePose; pose.tito = titoPose; },
+    setPose(phonePose, titoPose) { pose.phone = phonePose; pose.tito = titoPose; busy = performance.now() + 500; },
     snap() { live.phone = null; live.tito = null; },
     twirl() { if (!reduced && !spinTo) { spin = 0; spinTo = TAU; } },
     /* x, y en −1…1; calm = 1 deja el teléfono quieto mientras lo tocas */

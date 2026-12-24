@@ -24,6 +24,9 @@
   (function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('altanto-theme');if(t==='dark'||t==='light')d.dataset.theme=t;}catch(e){}})();
 </script>
 <script type="module" src="assets/landing.js"></script>
+<link rel="modulepreload" href="assets/scene.js">
+<link rel="modulepreload" href="assets/vendor/three.js" fetchpriority="low">
+<link rel="preload" href="assets/3d/altanto.glb" as="fetch" crossorigin fetchpriority="low">
 </head>
 <body>
 
