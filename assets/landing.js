@@ -184,17 +184,44 @@ function lerpPose(i, e) {
   return { phone, tito, halo: m(a.halo, b.halo) };
 }
 
-/* cada capítulo se queda quieto un rato y luego gira hacia el siguiente */
+/* La portada responde desde el primer píxel: si no, parece que la página no baja. Los demás capítulos,
+   que tienen algo que tocar, hacen una pausa corta antes de girar hacia el siguiente. */
 function timeline(raw) {
-  const i = Math.min(Math.floor(raw), LAST), f = raw - i;
-  const x = clamp((f - .42) / .56, 0, 1);
-  return { i, e: x * x * (3 - 2 * x) };
+  const i = Math.min(Math.floor(raw), LAST), f = raw - i, hold = i ? .18 : 0;
+  const x = clamp((f - hold) / (.98 - hold), 0, 1), soft = x * x * (3 - 2 * x);
+  return { i, e: i ? soft : mix(soft, x * (2 - x), .5) };
+}
+
+/* Safari en iPhone pinta la zona de su barra con el color del elemento fijo que toca el borde, y lo recuerda por
+   elemento: si solo cambia el color, no se entera. Por eso cada color estrena una tira al pie del escenario. */
+const touch = matchMedia('(hover:none)').matches;
+let footColor = '', strip = null, stripColor = '';
+function footStrip(color) {
+  if (!touch || color === stripColor) return;
+  stripColor = color;
+  strip?.remove();
+  strip = null;
+  if (!color) return;
+  strip = document.createElement('div');
+  strip.className = 'foot-strip';
+  strip.style.backgroundColor = color;
+  stage.prepend(strip);
+}
+
+/* el texto de la portada sube con el dedo, como en cualquier página, y se esfuma al llegar al menú */
+const heroTitle = $('.hero h1'), heroBtns = $('.hero .row-btn');
+function liftHero(y) {
+  const cut = y + top.offsetHeight - panels[0].offsetTop;
+  panels[0].style.transform = y ? `translateY(${-y}px)` : '';
+  heroBtns.style.transform = y && mobile ? `translateY(${y}px)` : '';      // en celular van al pie: no suben sobre el teléfono
+  heroTitle.style.maskImage = y ? `linear-gradient(transparent ${cut}px,#000 ${cut + Math.min(y, 34)}px)` : '';
 }
 
 function onScroll(force) {
   if (!H) return;
   const y = -story.getBoundingClientRect().top;
   const raw = clamp(y / (SPAN * H), 0, LAST), { i, e } = timeline(raw);
+  if (!reduced) liftHero(i ? 0 : clamp(y, 0, H));
   const before = t;
   t = i + e;
   if (force || t !== before || shown < 0) {
@@ -204,7 +231,8 @@ function onScroll(force) {
     const c = clamp((e - .08) / .56, 0, 1), next = COLORS[Math.min(i + 1, LAST)];
     const px = pose.phone.x, py = clamp(pose.phone.y, 0, H * .6), far = Math.hypot(Math.max(px, W - px), Math.max(py, H - py));
     stage.style.backgroundColor = c >= 1 ? next : COLORS[i];
-    story.style.backgroundColor = t > .5 ? COLORS[Math.round(t)] : COLORS[0];
+    /* el color del pie cambia cuando el círculo llega hasta ahí */
+    story.style.backgroundColor = footColor = c * far >= Math.hypot(W / 2 - px, H - py) ? next : COLORS[i];
     wipe.style.visibility = c > 0 && c < 1 ? 'visible' : 'hidden';
     wipe.style.backgroundColor = next;
     wipe.style.clipPath = `circle(${c * far}px at ${px}px ${py}px)`;
@@ -217,10 +245,11 @@ function onScroll(force) {
     top.toggleAttribute('data-wipe', c > 0 && c < 1);
     barIdx = c * far >= py - 30 ? Math.min(i + 1, LAST) : i;
     /* el texto sale antes del giro y el siguiente entra cuando el teléfono ya llegó */
-    say(reduced ? Math.round(t) : e < .1 ? i : e > .8 ? i + 1 : -1);
+    say(reduced ? Math.round(t) : e < (i ? .1 : .3) ? i : e > .8 ? i + 1 : -1);
     const now = Math.round(t);
     if (now !== shown) { shown = now; enter(now); }
   }
+  footStrip(y < story.offsetHeight - H ? footColor : '');
   tone(y);
 }
 
@@ -243,6 +272,8 @@ function tone(y) {
   /* la barra superior de Safari toma este color */
   const bar = k === 'white' && cur === 'descargar' ? endBg : solid ? pageBg : COLORS[barIdx] || pageBg;
   if (bar !== barColor) { barColor = bar; themeMeta.content = bar; root.style.setProperty('--bar', bar); }
+  /* con el pie de página a la vista, lo que asoma por debajo es de su color */
+  document.body.style.backgroundColor = endSec.getBoundingClientRect().bottom < innerHeight ? live['--foot'] : '';
   top.toggleAttribute('data-solid', solid);
   navLinks.forEach((a) => (a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }

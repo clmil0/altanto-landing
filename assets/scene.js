@@ -288,7 +288,11 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   const v2 = vc.getContext('2d'), vg = v2.createLinearGradient(0, 0, 0, 128);
   vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(.5, 'rgba(255,255,255,.92)'); vg.addColorStop(.62, '#fff'); vg.addColorStop(1, '#fff');
   v2.fillStyle = vg; v2.fillRect(0, 0, 4, 128);
-  const veil = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(vc), transparent: true, opacity: 0, depthWrite: false }));
+  const veil = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(vc), opacity: 0, depthWrite: false, depthTest: false,
+    blending: 5, blendSrc: 204, blendDst: 205, blendSrcAlpha: 201, blendDstAlpha: 205 }));   // la mezcla normal, pero en la tanda de los opacos
+  /* se pinta después del teléfono y antes que el resto: así lo cubre entero aunque gire y se asome por delante */
+  veil.renderOrder = 1;
+  tito.traverse((o) => { if (o !== shadow) o.renderOrder = 2; });
   veil.position.z = .6;
   veil.visible = false;
   scene.add(veil);
@@ -300,6 +304,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     m.position.set(0, 0, 0);
     m.visible = false;
     dress?.(m, i);
+    m.traverse((o) => { o.renderOrder = 2; });
     scene.add(m);
     return { m, on: false };
   });
