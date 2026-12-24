@@ -22,11 +22,14 @@ Mientras uno esté vacío, su botón avisa «Muy pronto» al tocarlo.
 
 **Colores por sección:** `--c0` a `--c4` en `assets/landing.css` son el fondo de cada capítulo; en oscuro, `--g0` a `--g4` son su disco de luz.
 
+**Cambio de tema:** `setTheme` en `assets/landing.js` mezcla en vivo todos los colores de `[data-theme="dark"]`. Un color nuevo se
+declara en los dos temas del CSS y ya entra en el fundido. No usar View Transitions: en Safari hacía parpadear el teléfono y las barras.
+
 Sin WebGL se muestra a Tito y el teléfono en 2D, y con «Reducir movimiento» no hay giros ni animaciones.
 
 ## Regenerar los modelos
 
-Tito se modela por código con las medidas de su lámina oficial:
+Tito se modela por código con las medidas de su lámina oficial, y el iPhone 17 Pro, con sus medidas reales en milímetros:
 
 ```bash
 blender -b -P tools/blender/build_models.py -- /tmp/altanto.glb

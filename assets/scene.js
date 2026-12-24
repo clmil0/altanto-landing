@@ -6,8 +6,8 @@ import * as T from './vendor/three.js';
 const V = 10;                                   // alto visible en unidades, en z = 0
 const FOV = 24;
 const DIST = V / 2 / Math.tan((FOV / 2) * Math.PI / 180);
-const PHONE_H = 4.045, TITO_H = 3.72;
-const SCREEN = { w: 1.8, h: 1.8 * 844 / 390, z: .1135 };
+const PHONE_H = 4.039, TITO_H = 3.72;
+const SCREEN = { w: 1.8, h: 1.8 * 844 / 390, z: .12374 };
 const TAU = Math.PI * 2;
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -201,9 +201,9 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   const pane = N('Pantalla');
   pane.material = new T.MeshBasicMaterial({ color: 0, opacity: 0, blending: T.NoBlending });
   if (badge) {
-    const b = new T.Mesh(new T.CircleGeometry(.34, 48), new T.MeshStandardMaterial({ map: badge, roughness: .4 }));
+    const b = new T.Mesh(new T.CircleGeometry(.29, 64), new T.MeshBasicMaterial({ map: badge }));
     b.rotation.y = Math.PI;
-    b.position.set(0, -.1, -.1165);
+    b.position.set(0, -.628, -.1245);                          // al centro del vidrio trasero
     phoneModel.add(b);
   }
   scene.add(phone);

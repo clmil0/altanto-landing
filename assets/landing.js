@@ -34,23 +34,64 @@ function paintTheme() {
   themeBtn.innerHTML = ico(isDark() ? 'sun' : 'moon');
   themeBtn.setAttribute('aria-label', isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
 }
+/* Los dos juegos de colores salen del CSS. Al cambiar de tema se mezclan en vivo, con un solo reloj para el fondo,
+   los textos, el teléfono, el velo 3D y las barras del navegador. No se usa View Transitions: Safari anima fotos
+   de la página que no incluyen la pantalla del teléfono (está girada en 3D) ni lo que hay bajo sus barras. */
+const PAL = {};
+let live = {}, night = 0, themeRaf = 0;
+(function readPalettes() {
+  const rule = [...document.styleSheets].flatMap((s) => [...s.cssRules]).find((r) => r.selectorText === '[data-theme="dark"]');
+  const names = [...rule.style].filter((n) => n.startsWith('--') && n !== '--night'), was = root.dataset.theme;
+  for (const k of ['light', 'dark']) {
+    root.dataset.theme = k;
+    const css = getComputedStyle(root);
+    PAL[k] = Object.fromEntries(names.map((n) => [n, css.getPropertyValue(n).trim()]));
+  }
+  if (was) root.dataset.theme = was; else delete root.dataset.theme;
+})();
+const rgba = (c) => {
+  if (c[0] !== '#') { const n = c.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; }
+  const h = c.length < 6 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1);
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(1);
+};
+const blend = (a, b, k) => {
+  const x = rgba(a), y = rgba(b), v = x.map((n, i) => n + (y[i] - n) * k);
+  const c = v.slice(0, 3).map(Math.round).join(', ');
+  return v[3] > .999 ? `rgb(${c})` : `rgba(${c}, ${v[3].toFixed(3)})`;
+};
 function setTheme(t) {
+  const from = live, n0 = night, to = PAL[t], n1 = t === 'dark' ? 1 : 0, names = Object.keys(to);
+  cancelAnimationFrame(themeRaf);
   root.dataset.theme = t;
   try { localStorage.setItem('altanto-theme', t); } catch { /* sin almacenamiento */ }
   paintTheme();
-  readColors();
-  relayout();
+  const show = () => { readColors(); onScroll(true); veil(); };
+  const end = () => {
+    live = to; night = n1;
+    [...names, '--night'].forEach((n) => root.style.removeProperty(n));
+    show();
+    root.classList.remove('theming');
+  };
+  if (reduced) return end();
+  root.classList.add('theming');
+  let t0 = 0;
+  const step = (ms) => {
+    t0 ||= ms;
+    const x = Math.min((ms - t0) / 460, 1), k = x * x * (3 - 2 * x);
+    if (x >= 1) return end();
+    live = Object.fromEntries(names.map((n) => [n, blend(from[n], to[n], k)]));
+    night = n0 + (n1 - n0) * k;
+    names.forEach((n) => root.style.setProperty(n, live[n]));
+    root.style.setProperty('--night', night.toFixed(3));
+    show();
+    themeRaf = requestAnimationFrame(step);
+  };
+  /* el primer cuadro repite los colores de antes, para que nada salte al cambiar el atributo */
+  names.forEach((n) => root.style.setProperty(n, from[n]));
+  root.style.setProperty('--night', n0);
+  themeRaf = requestAnimationFrame(step);
 }
-themeBtn.addEventListener('click', () => {
-  const next = isDark() ? 'light' : 'dark';
-  if (!document.startViewTransition || reduced) return setTheme(next);
-  const r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-  const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(() => setTheme(next)).ready.then(() => root.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] },
-    { duration: 800, easing: 'cubic-bezier(.22,.8,.2,1)', pseudoElement: '::view-transition-new(root)' },
-  )).catch(() => {});
-});
+themeBtn.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
 
 /* ---------- menú ---------- */
 const menu = $('#menu');
@@ -68,9 +109,8 @@ let scene = null, W = 0, H = 0, poses = [], active = -1, shown = -1, atEnd = fal
 let COLORS = [], pageBg = '', endBg = '', barColor = '';
 const themeMeta = $('meta[name="theme-color"]');
 function readColors() {
-  const css = getComputedStyle(root), v = (n) => css.getPropertyValue(n).trim();
-  pageBg = v('--bg'); endBg = v('--end');
-  COLORS = [0, 1, 2, 3, 4].map((i) => v('--c' + i));
+  pageBg = live['--bg']; endBg = live['--end'];
+  COLORS = [0, 1, 2, 3, 4].map((i) => live['--c' + i]);
 }
 
 /* Todo se coloca en píxeles del escenario; la escena lo convierte a 3D. */
@@ -83,7 +123,6 @@ function layout() {
   const RATIO = 4.045 / 1.95;
   const bottom = (el) => { let y = el.offsetHeight, n = el; while (n && n !== stage) { y += n.offsetTop; n = n.offsetParent; } return y; };
   poses = [];
-  const dark = isDark();
   if (mobile) {
     /* franja de arriba: texto · centro: teléfono · abajo: Tito y su burbuja */
     const heroB = bottom($('.hero .lead')), ctaT = safe - 16 - $('.hero .row-btn').offsetHeight;
@@ -91,7 +130,7 @@ function layout() {
     poses[0] = {
       phone: { x: W * .29, y: ctaT - th0 * .97 + ph0 / 2, h: ph0, rx: .02, ry: .34, rz: .1, z: -1.6 },
       tito: { x: W * .665, y: ctaT - 12, h: th0, ry: -.14, z: .5 },
-      halo: { x: W * .6, y: ctaT - th0 * .5, d: th0 * (dark ? 1.5 : 1.1) },
+      halo: { x: W * .6, y: ctaT - th0 * .5, d: th0 * 1.1, dn: th0 * 1.5 },
     };
     const th = clamp(H * .16, 100, 190), dockL = Math.round(Math.max(14, W * .034) + th * 1.02);
     veilTop = [ctaT - 46, ...panels.slice(1).map((p) => safe - 16 - $('.dock', p).offsetHeight - 46)];
@@ -101,7 +140,7 @@ function layout() {
       poses[i] = {
         phone: { x: W / 2, y: topY + h / 2, h, rx: 0, ry: 0, rz: 0 },
         tito: { x: dockL - th * .56, y: safe - 16, h: th, ry: .16, z: 1.3 },
-        halo: { x: W / 2, y: topY + w * .56, d: w * (dark ? 1.72 : 1.42) },
+        halo: { x: W / 2, y: topY + w * .56, d: w * 1.42, dn: w * 1.72 },
       };
     }
   } else {
@@ -113,14 +152,14 @@ function layout() {
     poses[0] = {
       phone: { x: W * .82, y: hb + Math.max(16, H * .03) + ph / 2, h: ph, rx: .03, ry: -.46, rz: -.1, z: -1.8 },
       tito: { x: W * .5, y: H * .975, h: th, ry: .12, z: .4 },
-      halo: { x: W * .5, y: H * .975 - th * .48, d: th * (dark ? 1.3 : 1.1) },
+      halo: { x: W * .5, y: H * .975 - th * .48, d: th * 1.1, dn: th * 1.3 },
     };
     const side = (s, ry, i) => {
       const x = W / 2 + s * W * .115, h = Math.min(ph * .46, W * .2);
       poses[i] = {
         phone: { x, y: cy, h: ph, rx: 0, ry: ry * s, rz: 0 },
         tito: { x: x + s * (pw / 2 + h * .56), y: Math.min(cy + ph / 2, H - 18), h, ry: -.3 * s, z: .5 },
-        halo: { x, y: cy, d: ph * (dark ? 1.22 : 1.16) },
+        halo: { x, y: cy, d: ph * 1.16, dn: ph * 1.22 },
       };
     };
     side(1, -.2, 1); side(1, -.13, 2); side(-1, -.13, 3); side(1, -.13, 4);
@@ -169,10 +208,10 @@ function onScroll(force) {
     wipe.style.visibility = c > 0 && c < 1 ? 'visible' : 'hidden';
     wipe.style.backgroundColor = next;
     wipe.style.clipPath = `circle(${c * far}px at ${px}px ${py}px)`;
-    const { x: hx, y: hy, d } = pose.halo;
+    const { x: hx, y: hy, dn } = pose.halo, d = mix(pose.halo.d, dn, night);
     halo.style.transform = `translate(${hx - d / 2}px,${hy - d / 2}px) scale(${d / 800})`;
     halo.style.transformOrigin = '0 0';
-    halo.style.opacity = (isDark() ? 1 : clamp(t * 2 - 1, 0, 1)) * (1 - Math.sin(e * Math.PI) ** 2);
+    halo.style.opacity = mix(clamp(t * 2 - 1, 0, 1), 1, night) * (1 - Math.sin(e * Math.PI) ** 2);
     halo.style.setProperty('--glow', `var(--g${Math.round(t)})`);
     /* la cabecera cambia de color cuando el círculo ya la cubre */
     top.toggleAttribute('data-wipe', c > 0 && c < 1);
@@ -198,7 +237,7 @@ function tone(y) {
   let k = 'ink', solid = false, cur = '';
   const endTop = endSec.getBoundingClientRect().top, bankTop = $('#bancos').getBoundingClientRect().top;
   if (endTop <= line) { k = 'white'; cur = 'descargar'; }
-  else if (bankTop > line) { k = isDark() ? 'ink' : ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
+  else if (bankTop > line) { k = ['ink', 'dark', 'white', 'white', 'dark'][barIdx]; cur = ['inicio', 'como', 'tito', 'metas', 'amigos'][shown]; }
   else { solid = true; if ($('#privacidad').getBoundingClientRect().top < innerHeight * .5) cur = 'privacidad'; }
   if (top.dataset.tone !== k) top.dataset.tone = k;
   /* la barra superior de Safari toma este color */
@@ -609,6 +648,7 @@ function toHash() {
 }
 /* mientras baja el 3D se ve la versión 2D completa, en las mismas posiciones */
 stage.classList.add('flat'); screen.classList.add('show');
+live = PAL[isDark() ? 'dark' : 'light']; night = isDark() ? 1 : 0;
 readColors(); paintTheme(); relayout(); toHash();
 addEventListener('scroll', () => onScroll(), { passive: true });
 new ResizeObserver(relayout).observe(stage);

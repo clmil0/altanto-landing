@@ -445,25 +445,115 @@ def slab(name, w, h, r, y0, y1, bevel, material, parent, loc=(0, 0, 0), steps=5)
     return o
 
 
-def build_phone():
-    """Pantalla de 1.8 × 3.9 (390 × 845 pt): la página encaja su HTML en «Pantalla»."""
-    W, H = 1.8, 1.8 * 844 / 390
-    frame = mat('MarcoTitanio', 'C9643C', .3, .85)
-    glass = mat('BiselNegro', '0B0807', .12)
-    back = mat('Espalda', 'D6451B', .42, .1)
-    lens = mat('Lente', '0A0A12', .05)
-    root = empty('iPhone')
-    slab('Marco', W + .15, H + .15, .335, -.105, .105, .045, frame, root)
-    slab('Bisel', W + .085, H + .085, .30, -.112, -.09, .006, glass, root, steps=2)
-    slab('EspaldaVidrio', W + .07, H + .07, .295, .09, .114, .008, back, root, steps=2)
-    slab('Camaras', W * .92, .62, .22, .1, .165, .03, back, root, (0, 0, H / 2 - .42))
-    for x, z in ((.62, .15), (.62, -.15), (.30, 0)):
-        o = ball('Lente', (.135, .03, .135), lens, root, (x, .17, H / 2 - .42 + z), seg=(28, 12))
-    for x, z, h in ((-(W + .15) / 2, .95, .2), (-(W + .15) / 2, .6, .34), (-(W + .15) / 2, .18, .34), ((W + .15) / 2, .5, .52)):
-        slab('Boton', .035, h, .016, -.03, .03, .01, frame, root, (x, 0, z), steps=2)
+MM = 1.8 / 66.6                  # la pantalla del iPhone 17 Pro mide 66.6 mm de ancho y aquí 1.8
+
+
+def loft(name, levels, material, parent, loc=(0, 0, 0), n=18):
+    """Une contornos redondeados [(ancho, alto, radio, y)] de adentro hacia afuera y tapa el último."""
     bm = bmesh.new()
-    bm.faces.new([bm.verts.new((x, -.1135, z)) for x, z in rounded(W, H, .255, 18)])
+    rings = [[bm.verts.new((x, y, z)) for x, z in rounded(w, h, r, n)] for w, h, r, y in levels]
+    k = len(rings[0])
+    for p, q in zip(rings, rings[1:]):
+        for i in range(k):
+            bm.faces.new((p[i], p[(i + 1) % k], q[(i + 1) % k], q[i]))
+    bm.faces.new(rings[-1])
+    o = from_bm(name, bm, material, parent, loc)
+    for f in o.data.polygons:
+        if len(f.vertices) > 4:
+            f.use_smooth = False
+    return o
+
+
+def turned(name, profile, material, parent, loc, seg=48):
+    """Pieza de torno alrededor del eje que sale de la espalda: perfil [(radio, altura)]."""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((max(r, 1e-4) * math.cos(a), y, max(r, 1e-4) * math.sin(a))) for a in (2 * math.pi * i / seg for i in range(seg))] for r, y in profile]
+    for p, q in zip(rings, rings[1:]):
+        for i in range(seg):
+            bm.faces.new((p[i], p[(i + 1) % seg], q[(i + 1) % seg], q[i]))
+    return from_bm(name, bm, material, parent, loc)
+
+
+def build_phone():
+    """iPhone 17 Pro con sus medidas reales (71.9 × 150 × 8.75 mm): cuerpo de aluminio de una pieza, meseta de cámaras
+    de lado a lado y vidrio trasero embutido. La página encaja su HTML en «Pantalla» (1.8 de ancho, 390 × 844 pt)."""
+    W, H = 1.8, 1.8 * 844 / 390
+    BW, BH, D = 71.9 * MM, H + (71.9 - 66.6) * MM, 8.75 * MM / 2
+    alu = mat('Aluminio', 'DB6430', .42, .30)
+    glass = mat('BiselNegro', '060505', .10)
+    back = mat('VidrioTrasero', 'E2703A', .36, 0)
+    seam = mat('Junta', 'A9481C', .6)
+    ring = mat('AroLente', 'E67A44', .22, .55)
+    black = mat('LenteNegro', '08080B', .07)
+    barrel = mat('LenteTubo', '1B1B22', .35, .3)
+    iris = mat('LenteAzul', '10163A', .05)
+    band = mat('Antena', 'A84E25', .6)
+    root = empty('iPhone')
+    X = lambda mm: (mm - 71.9 / 2) * MM          # mm desde la izquierda, visto por delante
+    Z = lambda mm: BH / 2 - mm * MM              # mm desde arriba
+
+    slab('Marco', BW, BH, .345, -D, D, .062, alu, root, steps=9)
+    slab('Bisel', W + .072, H + .072, .306, -D - .0045, -D + .02, .005, glass, root, steps=2)
+
+    # vidrio trasero embutido, con su junta
+    gw, gh, gz = 64 * MM, (150 - 49.6 - 3.7) * MM, Z(49.6) - (150 - 49.6 - 3.7) * MM / 2
+    slab('JuntaVidrio', gw + .012, gh + .012, .226, D - .02, D + .0012, .001, seam, root, (0, 0, gz), steps=1)
+    slab('EspaldaVidrio', gw, gh, .22, D - .02, D + .0045, .003, back, root, (0, 0, gz), steps=2)
+
+    # meseta: nace del cuerpo con una curva suave y termina en un canto redondeado
+    pw, ph, up = 63.6 * MM, 38.6 * MM, .072
+    lv = []
+    for i in range(13):
+        t = i / 12
+        rise = t * t * (3 - 2 * t)
+        lip = .050 * (1 - t) ** 1.7
+        lv.append((pw + 2 * lip, ph + 2 * lip, .285 + lip, D - .004 + (up + .004) * rise))
+    lv.append((pw - .02, ph - .02, .275, D + up + .001))
+    loft('Camaras', lv, alu, root, (0, 0, Z(4.5) - ph / 2))
+
+    top = D + up
+    # el teléfono visto por detrás tiene los lentes a la izquierda: aquí, x positiva
+    for mx, mz in ((13.4, 13.7), (13.4, 33.3), (32.1, 23.5)):
+        at = (-X(mx), top, Z(mz))
+        r = 8.05 * MM
+        turned('AroLente', [(r + .012, -.004), (r + .004, .010), (r, .030), (r - .006, .043), (r - .016, .047), (r - .026, .044), (r - .028, .034)], ring, root, at)
+        turned('VidrioLente', [(r - .026, .036), (r - .034, .041), (.128, .0425), (.122, .040)], black, root, at)
+        turned('TuboLente', [(.124, .041), (.112, .030), (.110, .024), (.094, .024), (.090, .016), (.074, .016)], barrel, root, at)
+        turned('CristalLente', [(.076, .015), (.066, .026), (.048, .033), (.026, .037), (0, .038)], iris, root, at)
+        turned('FondoLente', [(.040, .0345), (.026, .0385), (0, .0395)], black, root, at, 32)
+    fx = -X(58.3)
+    turned('Flash', [(3.35 * MM, -.002), (3.35 * MM, .004), (3.1 * MM, .006), (0, .006)], mat('FlashBlanco', 'EFE6D6', .35), root, (fx, top, Z(13.7)), 36)
+    turned('FlashCentro', [(1.7 * MM, .0062), (1.5 * MM, .0085), (0, .0095)], mat('FlashAmbar', 'FFE7B0', .25), root, (fx, top, Z(13.7)), 28)
+    turned('Lidar', [(3.35 * MM, -.002), (3.35 * MM, .004), (3.1 * MM, .006), (0, .006)], black, root, (fx, top, Z(33.8)), 36)
+    turned('Microfono', [(.5 * MM, .0015), (0, .0015)], black, root, (fx, top, Z(23.7)), 14)
+
+    # botones: acción, volumen y, al otro lado, encendido y control de cámara (al ras)
+    def button(side, mm, length, width=3.0, out=.55):
+        h = length * MM
+        o = slab('Boton', width * MM, h, width * MM / 2.01, -out * MM, .02, .008, alu, root, (side * BW / 2, 0, Z(mm)), steps=3)
+        o.rotation_euler = (0, 0, side * math.pi / 2)
+    button(-1, 34.6, 6.4); button(-1, 48.4, 10.6); button(-1, 62.7, 10.6)
+    button(1, 55.6, 17.6); button(1, 99, 13.2, 3.4, .12)
+
+    # líneas de antena: tiras finas que siguen el canto
+    bev = .062
+    edge = [(bev * (1 - math.sin(a)), -D + bev * (1 - math.cos(a))) for a in (math.pi / 2 * i / 8 for i in range(9))]
+    edge += [(i, -y) for i, y in reversed(edge)]
+    def strip(pts):
+        bm = bmesh.new()
+        rows = [[bm.verts.new(p) for p in pair] for pair in pts]
+        for p, q in zip(rows, rows[1:]):
+            bm.faces.new((p[0], p[1], q[1], q[0]))
+        return bm
+    e, hb = .0015, .6 * MM
+    for side in (-1, 1):
+        for mm in (15.8, 134.4):
+            from_bm('Antena', strip([[(side * (BW / 2 - i + e), y * 1.004, Z(mm) + d) for d in (-hb, hb)] for i, y in edge]), band, root)
+
+    bm = bmesh.new()
+    bm.faces.new([bm.verts.new((x, -D - .0055, z)) for x, z in rounded(W, H, .272, 18)])
     from_bm('Pantalla', bm, mat('Pantalla', '1A1210', .4), root, smooth=False)
+    print('PANTALLA_Z', D + .0055, 'ALTO', BH, 'BADGE', D + .0045, gz)
     return root
 
 
