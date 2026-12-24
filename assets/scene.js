@@ -133,7 +133,7 @@ const QUALITY = [1, .8, .62, .48];
 const weak = (navigator.deviceMemory || 8) <= 4;   // no se miran los núcleos: Safari declara menos de los que tiene
 
 /* onSlow: ni con la nitidez mínima se mueve bien (por ejemplo, un navegador sin aceleración gráfica) */
-export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen, onSlow }) {
+export async function createScene({ canvas, base = 'assets/', reduced = false, onScreen, onSlow, onMail }) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -168,15 +168,16 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
      No usa las luces de la escena, que le lavaban el azul. */
   const bodyInv = { value: new T.Matrix4() };
   const vec = (hex) => { const n = parseInt(hex, 16), f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return new T.Vector3(f(n >> 16), f((n >> 8) & 255), f(n & 255)); };
+  const tap = { value: 0 }, TAP = vec('ffc233');               // en el cierre, donde Tito es lo que se toca, su filo late con los anillos (landing.css)
   const TOP = vec('0c41c0'), LOW = vec('08289e');
-  function paint(names, { rim = '020f5c', edge = 0, coat = false, shade = .3, sheen = 0 } = {}) {
+  function paint(names, { rim = '020f5c', edge = 0, coat = false, shade = .3, sheen = 0, glow = 0 } = {}) {
     const m = N(names[0]).material.clone();
-    m.customProgramCacheKey = () => `tito${coat}`;
+    m.customProgramCacheKey = () => `tito${coat}${glow}`;
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { bodyInv, uTop: { value: TOP }, uLow: { value: LOW }, uRim: { value: vec(rim) }, uK: { value: new T.Vector3(edge, shade, sheen) } });
+      Object.assign(sh.uniforms, { bodyInv, uTap: tap, uTapColor: { value: TAP }, uTop: { value: TOP }, uLow: { value: LOW }, uRim: { value: vec(rim) }, uK: { value: new T.Vector3(edge, shade, sheen) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 bodyInv; varying float vTall;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvTall = (bodyInv * modelMatrix * vec4(transformed, 1.)).y;');
-      sh.fragmentShader = TITO_FRAG.replace('#include <common>', '#include <common>\nuniform vec3 uTop, uLow, uRim, uK; varying float vTall;')
+      sh.fragmentShader = TITO_FRAG.replace('#include <common>', '#include <common>\nuniform vec3 uTop, uLow, uRim, uK, uTapColor; uniform float uTap; varying float vTall;')
         .replace('#include <opaque_fragment>', `
           vec3 ink = ${coat ? 'mix(uLow, uTop, clamp(vTall / 3.3, 0., 1.))' : 'diffuseColor.rgb'};
           vec3 nV = normalize(normal), eV = normalize(vViewPosition);
@@ -185,6 +186,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
           ink *= mix(vec3(1.), dim, uK.y * (1. - smoothstep(-.75, .35, lit)) * 2.);
           ink = mix(ink, uRim, uK.x * smoothstep(.38, .92, 1. - abs(dot(nV, eV))));
           ink += uK.z * pow(max(lit, 0.), 9.) * vec3(.35, .5, 1.);
+          ${glow ? 'ink = mix(ink, uTapColor, uTap * smoothstep(.5, .85, 1. - abs(dot(nV, eV))));' : ''}
           outgoingLight = ink;
           #include <opaque_fragment>`);
     };
@@ -192,10 +194,10 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     return m;
   }
   const both = (n) => [n + 'I', n + 'D'];
-  paint(['TitoTorso'], { shade: .34 });
-  paint(['TitoPluma'], { coat: true, shade: .1 });             // sin filo: es la misma mancha azul que la cabeza
+  paint(['TitoTorso'], { shade: .34, glow: 1 });
+  paint(['TitoPluma'], { coat: true, shade: .1, glow: 1 });             // sin filo: es la misma mancha azul que la cabeza
   paint(['TitoCola'], { coat: true, shade: .34, edge: .3 });
-  paint(both('TitoAletaMalla'), { coat: true, shade: .34, sheen: .02, edge: .95 });
+  paint(both('TitoAletaMalla'), { coat: true, shade: .34, sheen: .02, edge: .95, glow: 1 });
   paint([...both('TitoCeja'), ...both('TitoArco')], { shade: 0 });
   paint(both('TitoMejilla'), { shade: 0 });
   /* el párpado no es una pieza: un plano recorta el ojo justo bajo la ceja, como en el dibujo */
@@ -334,12 +336,13 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     return { m, on: false };
   });
   const envelopes = pool('Sobre', 9, (m, i) => {
-    const t = logos[i % logos.length];
+    const t = logos[[1, 3, 0, 2, 4, 5][i % logos.length]];        // en el orden en que llegan los correos (MAILS, landing.js)
     if (!t) return;
     const d = new T.Mesh(new T.CircleGeometry(.155, 32), new T.MeshStandardMaterial({ map: t, roughness: .5 }));
     d.position.z = .1025;
     m.add(d);
   });
+  const guided = envelopes.splice(0, 3).map((o, i) => ({ ...o, i, p: 0, to: 0, spin: [1.3, -1.1, .8][i] }));   // estos vuelan con el scroll
   const coins = pool('Moneda', 16);
   const stars = pool('Estrella', 12);
   const drop = N('Gota').clone(true);
@@ -414,8 +417,15 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       c: narrow ? [side * W * u * .34, rand(-.6, .4), 3] : [phone.position.x + rand(1.2, 2.6), rand(2.4, 3.8), 3.2],
     });
   }
-  /* al salir del capítulo, los sobres en vuelo se esfuman */
+  /* los tres primeros: p va de 0 (sin salir) a 1 (llegó) y un poco más; avisa a la app en cada paso */
+  function guide(o, p) {
+    if (p === o.p) return;
+    o.p = p;
+    onMail?.(o.i, p);
+  }
+  /* al salir del capítulo, los sobres en vuelo se esfuman y los del scroll quedan donde les toca */
   function dropMail() {
+    for (const o of guided) { guide(o, o.to); o.m.visible = false; }
     for (const o of envelopes) if (o.on) { o.on = false; o.m.visible = false; o.done = null; }
   }
   function payCoin(done) {
@@ -572,17 +582,31 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
     }
   }
 
+  /* t = avance del sobre, de fuera de la pantalla al teléfono */
+  function fly(o, t) {
+    const e = t * t * (3 - 2 * t), i = 1 - e;
+    const b = [phone.position.x, phone.position.y + .95 * phone.scale.x, phone.position.z + .5 * phone.scale.x];
+    o.m.position.set(...[0, 1, 2].map((d) => i * i * o.a[d] + 2 * i * e * o.c[d] + e * e * b[d]));
+    const out = clamp((1 - t) / .22, 0, 1);
+    o.m.scale.setScalar(Math.max(.001, (W < 900 ? .62 : .95 + .5 * i) * phone.scale.x * out));
+    o.m.rotation.set(i * .7, i * o.spin * 1.6, i * o.spin);
+  }
   function animateBits(dt) {
+    for (const o of guided) {
+      const p = reduced || !live.phone || Math.abs(o.to - o.p) < .004 ? o.to : damp(o.p, o.to, 12, dt);
+      guide(o, p);
+      o.m.visible = !reduced && !!live.phone && p > 0 && p < 1;
+      if (!o.m.visible) continue;
+      const side = o.i % 2 ? -1 : 1, w = W * u * .5;
+      if (W < 900) { o.a = [side * (w + .8), -1.6, 2.4]; o.c = [side * w * .68, -.1, 3]; }
+      else { o.a = [w + 1.2, [2.6, .9, 3.4][o.i], 1.6]; o.c = [phone.position.x + 1.9, 3.1, 3.2]; }
+      fly(o, p);
+    }
     for (const o of envelopes) {
       o.m.visible = o.on;
       if (!o.on) continue;
       o.t += dt / o.life;
-      const t = Math.min(o.t, 1), e = t * t * (3 - 2 * t), i = 1 - e;
-      const b = [phone.position.x, phone.position.y + .95 * phone.scale.x, phone.position.z + .5 * phone.scale.x];
-      o.m.position.set(...[0, 1, 2].map((d) => i * i * o.a[d] + 2 * i * e * o.c[d] + e * e * b[d]));
-      const out = clamp((1 - t) / .22, 0, 1);
-      o.m.scale.setScalar(Math.max(.001, (W < 900 ? .62 : .95 + .5 * i) * phone.scale.x * out));
-      o.m.rotation.set(i * .7, i * o.spin * 1.6, i * o.spin);
+      fly(o, Math.min(o.t, 1));
       if (o.t >= 1) { o.on = false; o.m.visible = false; o.done?.(); o.done = null; }
     }
     for (const o of coins) {
@@ -694,6 +718,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
       c.normal.set(0, -1, 0).transformDirection(lid.matrixWorld);
       c.constant = -c.normal.dot(v3.setFromMatrixPosition(lid.matrixWorld));
     });
+    tap.value = pose.phone ? 0 : reduced ? .5 : .5 - .5 * Math.cos(TAU * performance.now() / 1400);
     renderer.render(scene, camera);
     syncScreen();
   }
@@ -709,6 +734,7 @@ export async function createScene({ canvas, base = 'assets/', reduced = false, o
   await renderer.compileAsync(scene, camera);
 
   return {
+    mailTo(to) { busy = performance.now() + 500; guided.forEach((o, i) => { o.to = to[i]; }); },
     resize, run, setMood, sendMail, dropMail, payCoin, rainCoins, hitTito, step,
     get mood() { return mood; },
     get quality() { return QUALITY[level]; },

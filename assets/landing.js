@@ -27,6 +27,13 @@ $$('[data-store]').forEach((a) => {
   });
 });
 
+/* ---------- guía: una cosa por sección parpadea siempre (la lista está en landing.css) ----------
+   Todos los anillos usan el mismo reloj, así laten juntos aunque aparezcan en momentos distintos. */
+addEventListener('animationstart', (e) => {
+  if (e.animationName !== 'tap') return;
+  e.target.getAnimations?.({ subtree: true }).forEach((a) => { if (a.animationName === 'tap') a.startTime = 0; });
+}, true);
+
 /* ---------- tema ---------- */
 const themeBtn = $('#themeBtn');
 const isDark = () => root.dataset.theme === 'dark';
@@ -103,6 +110,7 @@ menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.close();
 const story = $('#story'), stage = $('#stage'), halo = $('#halo'), wipe = $('#wipe'), screen = $('#screen'), poster = $('#poster'), canvas = $('#gl');
 const panels = $$('.panel'), scrs = $$('.scr'), top = $('#top'), endSec = $('#descargar'), endStage = $('#endStage');
 const LAST = 4, SPAN = 1.3;                       // pantallas de scroll por capítulo
+const DWELL = 1.05;                               // pantallas de más en el capítulo 1, para que lleguen los correos (suma en .story, landing.css)
 let barIdx = 0, glow = -1, said = -2, veilTop = [0, 0];
 let scene = null, W = 0, H = 0, poses = [], active = -1, shown = -1, atEnd = false, mobile = false, t = 0;
 
@@ -131,7 +139,7 @@ function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
   const safe = Math.min(H, $('#probe').offsetHeight || H);
   mobile = !matchMedia('(min-width:900px),(min-width:640px) and (max-height:500px)').matches;
-  $$('.anchor', story).forEach((a) => { const i = +a.dataset.ch; a.style.top = (i ? i * SPAN * H + .12 * H : 0) + 'px'; });
+  $$('.anchor', story).forEach((a) => { const i = +a.dataset.ch; a.style.top = (i ? i * SPAN + (i > 1 ? DWELL + .12 : .25) : 0) * H + 'px'; });
   const RATIO = 4.045 / 1.95;
   const bottom = (el) => { let y = el.offsetHeight, n = el; while (n && n !== stage) { y += n.offsetTop; n = n.offsetParent; } return y; };
   poses = [];
@@ -232,7 +240,9 @@ function liftHero(y) {
 function onScroll(force) {
   if (!H) return;
   const y = scrollY - spot.story;
-  const raw = clamp(y / (SPAN * H), 0, LAST), { i, e } = timeline(raw);
+  const d = y / H - SPAN;                          // pantallas desde que el capítulo 1 está en su sitio
+  const raw = d < 0 ? Math.max(y / H / SPAN, 0) : clamp(1 + Math.max(d - DWELL, 0) / SPAN, 1, LAST), { i, e } = timeline(raw);
+  scrollMails(d);
   if (!reduced) liftHero(i ? 0 : clamp(y, 0, H));
   const before = t;
   t = i + e;
@@ -298,7 +308,6 @@ function say(i) {
   if (i === said) return;
   if (said === 1) scene?.dropMail();
   said = i;
-  if (i === 1 && !atEnd) mailShow();
   veil();
   panels.forEach((p, k) => { p.classList.toggle('on', k === i); p.inert = k !== i; });
 }
@@ -353,42 +362,79 @@ const MAILS = [
   ['scotiabank', 'Scotiabank', 'Consumo STARBUCKS LARCOMAR', 'S/ 12.50 en Starbucks', 'Comida'],
 ];
 const notifs = $('#notifs');
-let mailN = 0, mailShown = false;
 function stackNotifs() {
-  [...notifs.children].forEach((n, i) => {
+  [...notifs.children].filter((n) => !n.classList.contains('out')).forEach((n, i) => {
     n.style.setProperty('--n', i);
     n.style.setProperty('--o', i > 3 ? 0 : 1);
     n.style.zIndex = 9 - i;
     if (i > 4) n.remove();
   });
 }
-async function arrive() {
-  const [logo, bank, raw, text, cat] = MAILS[mailN++ % MAILS.length];
+const logoImg = (src) => `<img src="assets/${src}" alt="">`;
+const mailHtml = ([logo, bank, raw, text, cat], noted) => (noted
+  ? `${logoImg('icon-192.png')}<div><b>AlTanto<i>ahora</i></b><p>${text}</p><p>${cat} · lo anotó Tito</p></div>`
+  : `${logoImg(`logos/${logo}.webp`)}<div><b>${bank}<i>correo</i></b><p>${raw}</p><p>Toca para ver el detalle</p></div>`);
+function drop(m, noted = false) {
   const n = document.createElement('div');
-  n.className = 'nt raw in';
-  n.innerHTML = `<img src="assets/logos/${logo}.webp" alt=""><div><b>${bank}<i>correo</i></b><p>${raw}</p><p>Toca para ver el detalle</p></div>`;
+  n.className = noted ? 'nt in' : 'nt raw in';
+  n.innerHTML = mailHtml(m, noted);
   notifs.prepend(n);
   stackNotifs();
-  scene?.setMood('surprised', 700);
-  await wait(1050);
-  n.classList.remove('in');
-  n.classList.add('flip');
-  await wait(reduced ? 0 : 250);
-  n.classList.remove('raw');
-  n.innerHTML = `<img src="assets/icon-192.png" alt=""><div><b>AlTanto<i>ahora</i></b><p>${text}</p><p>${cat} · lo anotó Tito</p></div>`;
-  if (shown === 1) scene?.setMood('happy', 1300);
+  return n;
 }
-const mail = () => (scene ? scene.sendMail(arrive) : arrive());
-async function mailShow() {
-  if (mailShown) return;
-  mailShown = true;
-  await wait(450);
-  for (let i = 0; i < 3; i++) {
-    if (said !== 1) { mailShown = notifs.children.length > 0; return; }
-    mail();
-    await wait(900);
+/* el correo se da la vuelta y muestra lo que anotó AlTanto, o al revés */
+function turn(n, m, noted) {
+  n.noted = noted;
+  n.classList.remove('in', 'flip');
+  void n.offsetWidth;                              // reinicia la animación
+  n.classList.add('flip');
+  setTimeout(() => { n.classList.toggle('raw', !n.noted); n.innerHTML = mailHtml(m, n.noted); }, reduced ? 0 : 250);
+}
+function leave(n) {
+  if (!n || n.classList.contains('out')) return;
+  n.classList.remove('in', 'flip');
+  n.classList.add('out');
+  stackNotifs();
+  setTimeout(() => n.remove(), reduced ? 0 : 400);
+}
+const feel = (mood, ms) => { if (shown === 1 && !atEnd) scene?.setMood(mood, ms); };
+
+/* Los tres primeros correos van con el scroll: llegan al bajar y se devuelven al subir.
+   Cada uno empieza a volar en su punto (en pantallas desde que el capítulo está en su sitio) y tarda FLIGHT en llegar.
+   p = 0 sin salir · 1 llegó · 1.35 AlTanto ya lo anotó */
+const STARTS = [-.2, .16, .52], FLIGHT = .32;
+const arrived = STARTS.map(() => ({ stage: 0, el: null }));
+function scrollMails(d) {
+  const to = STARTS.map((s) => clamp((d - s) / FLIGHT, 0, 1.4));
+  scene ? scene.mailTo(to) : to.forEach((p, k) => paintMail(k, p));
+}
+function paintMail(k, p) {
+  const a = arrived[k], was = a.stage, s = p >= 1.35 ? 2 : p >= .97 ? 1 : 0;
+  if (s === was) return;
+  a.stage = s;
+  if (!s) {
+    leave(a.el); a.el = null;
+    if (!k) [...notifs.children].forEach(leave);   // al volver al inicio se van también los que envió el botón
+  } else if (!was) {
+    a.el = drop(MAILS[k], s === 2);
+    feel('surprised', 700);
+  } else {
+    turn(a.el, MAILS[k], s === 2);
+    if (s === 2) feel('happy', 1300);
   }
 }
+
+/* el botón envía uno más, con su propio reloj */
+let mailN = STARTS.length;
+async function arrive() {
+  const m = MAILS[mailN++ % MAILS.length], n = drop(m);
+  feel('surprised', 700);
+  await wait(1050);
+  if (n.classList.contains('out')) return;
+  turn(n, m, true);
+  feel('happy', 1300);
+}
+const mail = () => (scene ? scene.sendMail(arrive) : arrive());
 $('#mailBtn').addEventListener('click', mail);
 
 /* ---------- pantalla 2 · clasificar ---------- */
@@ -460,7 +506,8 @@ let period = 0;
 days.innerHTML = Array.from({ length: 28 }, (_, i) => `<i class="${i + 1 > 22 ? 'f' : i + 1 === 22 ? 'now' : REDS.includes(i + 1) ? 'r' : ''}">${i + 1}</i>`).join('');
 function goals() {
   const v = +spend.value, p = PERIODS[period], used = p.base + v, left = p.plan - used, today = 85 - v;
-  spend.style.setProperty('--p', (v / 150) * 100 + '%');
+  spend.parentElement.style.setProperty('--p', (v / 150) * 100 + '%');
+  spend.parentElement.style.setProperty('--k', v / 150);
   $('#spendOut').textContent = 'S/ ' + v;
   $('#goalLbl').textContent = left < 0 ? p.over : p.left;
   $('#goalAmt').textContent = money(Math.abs(left), 0);
@@ -597,7 +644,7 @@ io.observe(story); io.observe(endSec);
 /* ---------- bancos: monedas con física ---------- */
 (function pit() {
   const box = $('#pit'), names = ['bcp', 'bbva', 'interbank', 'yape', 'plin', 'scotiabank', 'pichincha', 'falabella', 'efectiva', 'compartamos'];
-  const make = (n) => { const i = new Image(); i.src = `assets/logos/${n}.webp`; i.alt = ''; i.draggable = false; box.append(i); return i; };
+  const make = (n) => { const c = document.createElement('i'), i = new Image(); c.className = 'coin'; i.src = `assets/logos/${n}.webp`; i.alt = ''; i.draggable = false; c.append(i); box.append(c); return c; };
   if (reduced) { box.classList.add('still'); names.forEach(make); return; }
   let bw = 0, bh = 0, on = false, balls = [], awake = 0;
   const mouse = { x: -999, y: -999, vx: 0, vy: 0 };
@@ -659,7 +706,7 @@ io.observe(story); io.observe(endSec);
     wake();
   });
   new ResizeObserver(size).observe(box);
-  new IntersectionObserver(([e]) => { on = e.isIntersecting; wake(); }, { threshold: .15 }).observe(box);
+  new IntersectionObserver(([e]) => { on = e.isIntersecting; box.classList.toggle('near', on); wake(); }, { threshold: .15 }).observe(box);
 })();
 
 /* ---------- privacidad: tu correo contra lo que ve AlTanto ---------- */
@@ -716,14 +763,14 @@ async function boot() {
   try {
     const { createScene } = await import('./scene.js');
     const s = await createScene({
-      canvas, reduced, onSlow: goFlat,
+      canvas, reduced, onSlow: goFlat, onMail: paintMail,
       onScreen(css) { screen.classList.toggle('show', !!css); if (css) screen.style.transform = css; },
     });
     scene = s;
     stage.classList.remove('flat');
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); goFlat(); });
     relayout();
-    scene.snap();
+    scene.snap(); scene.dropMail();
     const i = active; active = -1; enter(Math.max(0, i)); veil();
     scene.step(.016);
     root.classList.add('ready');
